@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://cf4ywpqprblx3"]
+
+[ext_resource type="Script" uid="uid://7sem68ocdwyy" path="res://scripts/player/player.gd" id="1_g2els"]
+[ext_resource type="Script" uid="uid://t6cfr0n3g7y8" path="res://scripts/player/fp_cam.gd" id="2_qhqgy"]
+
+[node name="Player" type="CharacterBody3D" unique_id=464003227]
+script = ExtResource("1_g2els")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1743594637]
+
+[node name="Head" type="Node3D" parent="." unique_id=605273427]
+script = ExtResource("2_qhqgy")
+
+[node name="Camera3D" type="Camera3D" parent="Head" unique_id=799055633]
