@@ -207,7 +207,7 @@ func _first_sight() -> void:
 	_play(first_seen_sound)
 	# A different wrong pose each night.
 	var poses: Array[Vector3] = [Vector3(0.3, 0, 0), Vector3(0, 0.6, 0.12), Vector3(0, 0, 0.35)]
-	($Model as Node3D).rotation = poses[Game.loop % poses.size()]
+	($Model as Node3D).rotation += poses[Game.loop % poses.size()]
 	if not Game.past_answers.is_empty():
 		var lines: Dictionary = {
 			"yes": "All alone again.",
