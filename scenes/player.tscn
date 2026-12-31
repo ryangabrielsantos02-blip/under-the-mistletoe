@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://t6cfr0n3g7y8" path="res://scripts/player/fp_cam.gd" id="2_qhqgy"]
 [ext_resource type="Script" path="res://scripts/player/interact_ray.gd" id="3_ray"]
 
+[ext_resource type="Script" path="res://scripts/world/flashlight.gd" id="4_torch"]
+
 [node name="Player" type="CharacterBody3D" unique_id=464003227]
 script = ExtResource("1_g2els")
 
@@ -16,3 +18,6 @@ script = ExtResource("2_qhqgy")
 
 [node name="InteractRay" type="RayCast3D" parent="Head/Camera3D"]
 script = ExtResource("3_ray")
+
+[node name="Flashlight" type="SpotLight3D" parent="Head/Camera3D"]
+script = ExtResource("4_torch")

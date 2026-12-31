@@ -7,6 +7,10 @@
 [ext_resource type="Script" path="res://scripts/story/story_props.gd" id="4_props"]
 [ext_resource type="Script" path="res://scripts/story/santa_event.gd" id="5_santa"]
 
+[ext_resource type="Script" path="res://scripts/world/blackout.gd" id="6_black"]
+[ext_resource type="Script" path="res://scripts/world/clock.gd" id="7_clock"]
+[ext_resource type="Script" path="res://scripts/story/phone_spot.gd" id="8_phone"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.02, 0.03, 0.06, 1)
@@ -31,3 +35,14 @@ script = ExtResource("4_props")
 
 [node name="SantaEvent" type="Node3D" parent="Story"]
 script = ExtResource("5_santa")
+
+[node name="Blackout" type="Node" parent="Story"]
+script = ExtResource("6_black")
+
+[node name="Clock" type="Node3D" parent="Story"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 2.2, -1.87)
+script = ExtResource("7_clock")
+
+[node name="Phone" type="StaticBody3D" parent="Story"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 1, -1.65)
+script = ExtResource("8_phone")

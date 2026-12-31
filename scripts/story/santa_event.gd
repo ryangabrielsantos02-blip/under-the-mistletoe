@@ -76,6 +76,10 @@ func _update_goal() -> void:
 		goal = "\n".join(lines)
 	elif Game.stage == Game.Stage.DOORBELL:
 		goal = "Answer the door"
+	elif Game.stage == Game.Stage.BLACKOUT:
+		goal = "Try the phone\n[F] Flashlight"
+	elif Game.stage == Game.Stage.SEARCH:
+		goal = "Find the snow globe"
 	get_tree().call_group("hud_info", "set_goal", goal)
 
 
@@ -121,6 +125,7 @@ func _visit() -> void:
 	await get_tree().create_timer(1.2, false).timeout
 	_santa.hide()
 	_player.frozen = false
+	await get_tree().create_timer(3.0, false).timeout
 	_visiting = false
 	if Game.stage == Game.Stage.SANTA:
 		Game.set_stage(Game.Stage.BLACKOUT)
