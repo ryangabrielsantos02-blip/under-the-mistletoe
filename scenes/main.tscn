@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scripts/world/clock.gd" id="7_clock"]
 [ext_resource type="Script" path="res://scripts/story/phone_spot.gd" id="8_phone"]
 
+[ext_resource type="Script" path="res://scripts/entities/yule_man.gd" id="9_yule"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.02, 0.03, 0.06, 1)
@@ -46,3 +48,6 @@ script = ExtResource("7_clock")
 [node name="Phone" type="StaticBody3D" parent="Story"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 1, -1.65)
 script = ExtResource("8_phone")
+
+[node name="YuleMan" type="Node3D" parent="."]
+script = ExtResource("9_yule")

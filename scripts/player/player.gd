@@ -28,6 +28,7 @@ var exhausted: bool = false
 var is_crouching: bool = false
 var is_sprinting: bool = false
 var is_hidden: bool = false
+var hide_spot: HideSpot = null
 var frozen: bool = false  # true during the talk at the door
 
 var _regen_wait: float = 0.0

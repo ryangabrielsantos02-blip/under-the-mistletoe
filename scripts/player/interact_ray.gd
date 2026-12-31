@@ -23,6 +23,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	var player := owner as Node3D
+	if player != null and player.get("is_hidden"):
+		var out: bool = _clicked or Input.is_action_just_pressed("interact")
+		_clicked = false
+		get_tree().call_group("prompt", "show_prompt", "[Click] Get out")
+		if out and player.get("hide_spot") != null and not player.get("frozen"):
+			player.get("hide_spot").leave(player)
+		return
 	var target: Object = get_collider() if is_colliding() else null
 	var text: String = ""
 	if target != null and target.has_method("get_prompt"):

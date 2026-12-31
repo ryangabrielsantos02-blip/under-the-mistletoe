@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/ui/dialogue.gd" id="2_dialogue"]
 [ext_resource type="Script" path="res://scripts/ui/hud_info.gd" id="3_info"]
 
+[ext_resource type="Script" path="res://scripts/ui/caught_panel.gd" id="4_caught"]
+
 [node name="HUD" type="CanvasLayer"]
 
 [node name="Prompt" type="Label" parent="."]
@@ -59,3 +61,6 @@ layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 9
+
+[node name="Caught" type="ColorRect" parent="."]
+script = ExtResource("4_caught")

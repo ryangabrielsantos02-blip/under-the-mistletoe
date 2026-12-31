@@ -1,0 +1,274 @@
+extends Node3D
+## Stalks the child during SEARCH. He only moves while nobody is looking at him.
+## Put your model in as a child named exactly "Model".
+
+@export var step_interval: float = 1.4
+@export var start_grace: float = 6.0
+@export var minutes_per_step: int = 1
+@export var lunge_range: float = 4.5
+@export var lunge_delay: float = 1.2
+@export var catch_range: float = 1.3
+@export var door_delay: float = 2.0
+
+@export_group("Sounds")
+@export var step_sound: AudioStream
+@export var first_seen_sound: AudioStream
+@export var lunge_sound: AudioStream
+
+var _node: String = "bed_a"
+var _step_wait: float = 0.0
+var _door_wait: float = 0.0
+var _lunge_wait: float = 0.0
+var _noise_time: float = 0.0
+var _noise_position: Vector3
+var _wander: String = "l_mid"
+var _seen_close: bool = false
+var _seen_once: bool = false
+var _hide_time: float = 0.0
+var _hide_checked: bool = false
+var _done: bool = false
+var _audio: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+
+@onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
+
+
+func _ready() -> void:
+	add_child(_audio)
+	if not has_node("Model"):
+		_build_placeholder()
+	Game.stage_changed.connect(_on_stage_changed)
+	Game.noise_made.connect(_on_noise)
+	_set_active(false)
+
+
+func _on_stage_changed(stage: int) -> void:
+	_set_active(stage == Game.Stage.SEARCH)
+
+
+func _set_active(on: bool) -> void:
+	visible = on
+	set_physics_process(on)
+	if not on:
+		return
+	# Start at the spot farthest from the child.
+	var best: float = -1.0
+	for id: String in HouseGraph.NODES:
+		var distance: float = _player.global_position.distance_to(HouseGraph.NODES[id])
+		if distance > best:
+			best = distance
+			_node = id
+	global_position = HouseGraph.NODES[_node]
+	_step_wait = start_grace
+	_done = false
+
+
+func _on_noise(pos: Vector3, radius: float) -> void:
+	if global_position.distance_to(pos) <= radius * 1.5:
+		_noise_position = pos
+		_noise_time = 6.0
+
+
+func _physics_process(delta: float) -> void:
+	if _done:
+		return
+	_noise_time -= delta
+	var distance: float = global_position.distance_to(_player.global_position)
+	var same_floor: bool = absf(global_position.y - _player.global_position.y) < 1.5
+
+	if _is_seen():
+		_face_player()
+		_lunge_wait = 0.0
+		if same_floor and distance <= lunge_range:
+			_seen_close = true
+		if not _seen_once:
+			_first_sight()
+		return
+
+	if _player.is_hidden:
+		_seen_close = false
+		_check_hide_spot(delta, distance)
+	else:
+		_hide_time = 0.0
+		_hide_checked = false
+		var near: bool = same_floor and _clear_line(global_position, _player.global_position)
+		if near and distance <= catch_range and _step_wait <= delta:
+			_catch()
+			return
+		# Seen nearby and then looked away from: he comes.
+		if near and _seen_close and distance <= lunge_range:
+			_lunge_wait += delta
+			if _lunge_wait >= lunge_delay:
+				_lunge()
+			return
+		_lunge_wait = 0.0
+
+	_step_wait -= delta
+	if _step_wait <= 0.0:
+		_step(delta)
+
+
+func _step(delta: float) -> void:
+	var target: String
+	if _noise_time > 0.0:
+		target = _nearest_node(_noise_position)
+	elif _player.is_hidden:
+		if _node == _wander:
+			_wander = HouseGraph.NODES.keys().pick_random()
+		target = _wander
+	else:
+		target = _nearest_node(_player.global_position)
+
+	var goal: Vector3
+	var next: String = _node
+	if _node == target and not _player.is_hidden \
+			and _clear_line(global_position, _player.global_position):
+		# Same spot as the child: close in directly.
+		goal = global_position.move_toward(_player.global_position, 1.2)
+	else:
+		next = HouseGraph.next_hop(_node, target)
+		goal = HouseGraph.NODES[next]
+	if goal.is_equal_approx(global_position):
+		_step_wait = step_interval
+		return
+
+	var door: Door = _closed_door_between(global_position, goal)
+	if door != null:
+		if door.is_locked:
+			_step_wait = step_interval
+			return
+		_door_wait += delta
+		if _door_wait >= door_delay:
+			door.shove_open(global_position)
+			_door_wait = 0.0
+			_step_wait = step_interval
+		return
+
+	_door_wait = 0.0
+	_node = next
+	global_position = goal
+	_face_player()
+	_step_wait = step_interval
+	Game.advance_clock(minutes_per_step)
+	_play(step_sound)
+
+
+## True if any part of him is on screen with nothing solid in the way.
+func _is_seen() -> bool:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		return false
+	for height: float in [0.3, 1.1, 1.9]:
+		var point: Vector3 = global_position + Vector3.UP * height
+		if camera.is_position_in_frustum(point) and _ray(camera.global_position, point).is_empty():
+			return true
+	return false
+
+
+## Ray against walls, floors and doors only.
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1, [_player.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _clear_line(from: Vector3, to: Vector3) -> bool:
+	return _ray(from + Vector3.UP, to + Vector3.UP).is_empty()
+
+
+func _closed_door_between(from: Vector3, to: Vector3) -> Door:
+	var hit: Dictionary = _ray(from + Vector3.UP, to + Vector3.UP)
+	if hit.is_empty():
+		return null
+	var door := hit["collider"] as Door
+	return door if door != null and door.is_closed() else null
+
+
+## Closest graph spot, preferring one with no wall in the way.
+func _nearest_node(point: Vector3) -> String:
+	var best: String = _node
+	var best_score: float = INF
+	for id: String in HouseGraph.NODES:
+		var spot: Vector3 = HouseGraph.NODES[id]
+		var score: float = point.distance_to(spot) + absf(point.y - spot.y) * 3.0
+		if score < best_score and not _clear_line(point, spot):
+			score += 20.0
+		if score < best_score:
+			best_score = score
+			best = id
+	return best
+
+
+func _face_player() -> void:
+	var to: Vector3 = _player.global_position - global_position
+	rotation.y = atan2(to.x, to.z)
+
+
+func _first_sight() -> void:
+	_seen_once = true
+	_play(first_seen_sound)
+	# A different wrong pose each night.
+	var poses: Array[Vector3] = [Vector3(0.3, 0, 0), Vector3(0, 0.6, 0.12), Vector3(0, 0, 0.35)]
+	($Model as Node3D).rotation = poses[Game.loop % poses.size()]
+	if not Game.past_answers.is_empty():
+		var lines: Dictionary = {
+			"yes": "All alone again.",
+			"no": "Still lying to me?",
+			"silent": "Still so quiet.",
+		}
+		get_tree().call_group("dialogue", "say", "Yule Man", lines[Game.past_answers.back()], 3.0)
+
+
+func _check_hide_spot(delta: float, distance: float) -> void:
+	if distance > 2.0 or _hide_checked:
+		return
+	_hide_time += delta
+	if _hide_time >= 5.0:
+		_hide_checked = true
+		var spot: HideSpot = _player.hide_spot
+		if spot != null and randf() < spot.risk:
+			_catch()
+
+
+func _lunge() -> void:
+	var behind: Vector3 = _player.global_basis.z
+	global_position = _player.global_position + behind * 0.8
+	_face_player()
+	_play(lunge_sound)
+	_catch()
+
+
+func _catch() -> void:
+	if _done:
+		return
+	_done = true
+	_player.frozen = true
+	Game.player_caught()
+
+
+func _play(stream: AudioStream) -> void:
+	if stream != null:
+		_audio.stream = stream
+		_audio.play()
+
+
+func _build_placeholder() -> void:
+	var model := Node3D.new()
+	model.name = "Model"
+	add_child(model)
+	_box(model, Vector3(0.6, 1.7, 0.35), Vector3(0, 0.85, 0), Color(0.04, 0.05, 0.05))
+	_box(model, Vector3(0.4, 0.45, 0.35), Vector3(0, 1.95, 0), Color(0.5, 0.52, 0.5))
+	for x: float in [-0.09, 0.09]:
+		_box(model, Vector3(0.06, 0.04, 0.02), Vector3(x, 2.0, 0.18), Color.WHITE, true)
+
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, glow: bool = false) -> void:
+	var instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	if glow:
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = material
+	instance.mesh = mesh
+	instance.position = pos
+	parent.add_child(instance)
