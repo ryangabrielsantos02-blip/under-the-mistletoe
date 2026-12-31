@@ -14,7 +14,7 @@ func _ready() -> void:
 
 
 func get_prompt() -> String:
-	return "[E] %s" % prompt_text if enabled else ""
+	return "[Click] %s" % prompt_text if enabled else ""
 
 
 func interact(_player: Node3D) -> void:
