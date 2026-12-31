@@ -22,7 +22,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	var motion := event as InputEventMouseMotion
-	if motion == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if motion == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or Door.is_grabbing:
 		return
 	_body.rotate_y(-motion.screen_relative.x * mouse_sensitivity)
 	var limit: float = deg_to_rad(max_pitch_degrees)
