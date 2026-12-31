@@ -28,6 +28,7 @@ var exhausted: bool = false
 var is_crouching: bool = false
 var is_sprinting: bool = false
 var is_hidden: bool = false
+var frozen: bool = false  # true during the talk at the door
 
 var _regen_wait: float = 0.0
 var _noise_wait: float = 0.0
@@ -48,7 +49,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_hidden:
+	if is_hidden or frozen:
 		is_sprinting = false
 		_update_stamina(delta)
 		return

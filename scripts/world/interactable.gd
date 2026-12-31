@@ -23,3 +23,11 @@ func interact(_player: Node3D) -> void:
 	if OS.is_debug_build():
 		print("Used: %s" % name)
 	interacted.emit()
+
+
+## Turning it off also removes it from the ray, so it never hides what is behind it.
+func set_enabled(value: bool) -> void:
+	enabled = value
+	for child in get_children():
+		if child is CollisionShape3D:
+			(child as CollisionShape3D).set_deferred("disabled", not value)
