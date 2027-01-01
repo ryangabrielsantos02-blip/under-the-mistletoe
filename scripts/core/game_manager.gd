@@ -39,6 +39,14 @@ var secret_ending: bool = false
 var loop: int = 0
 var past_answers: Array[String] = []
 var sprig_burned: bool = false
+var last_hide: String = ""    # where the child hid last night: he looks there first
+var lies_last_night: int = 0  # he remembers
+
+# Tonight only.
+var tonight_hide: String = ""
+var lies_tonight: int = 0
+var threw_bauble: bool = false
+var opened_trap: bool = false
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -126,6 +134,9 @@ func earned_secret() -> bool:
 func player_caught() -> void:
 	loop += 1
 	past_answers.append(santa_answer)
+	if tonight_hide != "":
+		last_hide = tonight_hide
+	lies_last_night = lies_tonight
 	caught.emit()
 
 
@@ -141,6 +152,8 @@ func new_run() -> void:
 	loop = 0
 	past_answers.clear()
 	sprig_burned = false
+	last_hide = ""
+	lies_last_night = 0
 	_reset_night()
 	get_tree().paused = false
 
@@ -154,3 +167,7 @@ func _reset_night() -> void:
 	has_mistletoe = false
 	globe_hint = ""
 	secret_ending = false
+	tonight_hide = ""
+	lies_tonight = 0
+	threw_bauble = false
+	opened_trap = false

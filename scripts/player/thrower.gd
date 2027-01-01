@@ -31,6 +31,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not holding or _flying != null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	holding = false
+	Game.threw_bauble = true
 	_in_hand.visible = false
 	_flying = _ball()
 	_flying.top_level = true

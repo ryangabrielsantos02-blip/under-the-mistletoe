@@ -1,12 +1,10 @@
 extends Node3D
 ## The living room clock. Faces +Z. The hands follow Game.clock_minutes.
 
-@export var tick_sound: AudioStream  # set it to loop in the Import tab
 @export var chime_sound: AudioStream
 
 var _hour: Node3D
 var _minute: Node3D
-var _tick: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _chime: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 
@@ -15,9 +13,7 @@ func _ready() -> void:
 	_box(self, Vector3(0.05, 0.08, 0.02), Vector3(0, 0.29, 0.03), Color.BLACK)  # 12 mark
 	_hour = _hand(0.18, 0.05, 0.035)
 	_minute = _hand(0.27, 0.03, 0.05)
-	_tick.stream = tick_sound
 	_chime.stream = chime_sound
-	add_child(_tick)
 	add_child(_chime)
 	Game.clock_changed.connect(func(_minutes: int) -> void: _update_hands())
 	Game.stage_changed.connect(_on_stage_changed)
@@ -25,11 +21,6 @@ func _ready() -> void:
 
 
 func _on_stage_changed(stage: int) -> void:
-	var stopped: bool = stage == Game.Stage.BLACKOUT or stage == Game.Stage.SEARCH
-	if stopped:
-		_tick.stop()
-	elif tick_sound != null and not _tick.playing:
-		_tick.play()
 	if stage == Game.Stage.ENDING and chime_sound != null:
 		_chime.play()
 

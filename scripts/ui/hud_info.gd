@@ -12,5 +12,10 @@ func _ready() -> void:
 	_goal.text = ""
 
 
+## Used by the "caught" rewind.
+func show_time(minutes: int) -> void:
+	_clock.text = "%d:%02d" % [floori(minutes / 60.0) % 12, minutes % 60]
+
+
 func set_goal(text: String) -> void:
 	_goal.text = text

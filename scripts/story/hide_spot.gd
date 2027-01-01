@@ -9,11 +9,17 @@ var hide_offset: Vector3 = Vector3.ZERO
 var facing: float = 0.0
 
 
+func _ready() -> void:
+	super()
+	add_to_group("hide_spots")
+
+
 func interact(player: Node3D) -> void:
 	if not enabled:
 		return
 	super(player)
 	player.hide_spot = self
+	Game.tonight_hide = name
 	player.set_hidden(true, global_position + hide_offset)
 	player.rotation.y = facing
 	_play()

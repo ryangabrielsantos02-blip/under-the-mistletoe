@@ -30,6 +30,11 @@ func _ready() -> void:
 	glow.light_color = Color(1.0, 0.25, 0.1)
 	glow.omni_range = 3.5
 	add_child(glow)
+	# One more photograph of the child for every night.
+	for night in mini(Game.loop + 1, 8):
+		var pos := Vector3(-0.56 + night * 0.16, 0.56 + (night % 2) * 0.03, 0.27)
+		_box(Vector3(0.11, 0.14, 0.01), pos, Color(0.85, 0.83, 0.75))
+		_box(Vector3(0.05, 0.07, 0.012), pos + Vector3(0, -0.01, 0.002), Color(0.15, 0.1, 0.08))
 	interacted.connect(func() -> void:
 		get_tree().call_group("dialogue", "say", "",
 			"Candles. Your photograph. Scratched into the wood: BY NINE.", 4.0))

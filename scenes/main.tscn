@@ -19,6 +19,10 @@
 
 [ext_resource type="Script" path="res://scripts/story/intro_event.gd" id="12_intro"]
 
+[ext_resource type="Script" path="res://scripts/story/tick.gd" id="13_tick"]
+[ext_resource type="Script" path="res://scripts/story/windows.gd" id="14_windows"]
+[ext_resource type="Script" path="res://scripts/story/night_marks.gd" id="15_marks"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.02, 0.03, 0.06, 1)
@@ -66,3 +70,12 @@ script = ExtResource("11_hall")
 
 [node name="IntroEvent" type="Node3D" parent="Story"]
 script = ExtResource("12_intro")
+
+[node name="Tick" type="Node" parent="Story"]
+script = ExtResource("13_tick")
+
+[node name="Windows" type="Node3D" parent="Story"]
+script = ExtResource("14_windows")
+
+[node name="NightMarks" type="Node3D" parent="Story"]
+script = ExtResource("15_marks")

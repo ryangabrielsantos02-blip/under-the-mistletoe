@@ -24,19 +24,37 @@ func say(speaker: String, text: String, seconds: float = 3.0) -> void:
 		hide()
 
 
-func choose(speaker: String, text: String, options: Array) -> int:
+## Returns the picked index, or -1 if time ran out or another line took over.
+func choose(speaker: String, text: String, options: Array, seconds: float = 0.0) -> int:
 	_token += 1
 	var lines: PackedStringArray = []
 	for i in options.size():
 		lines.append("%d. %s" % [i + 1, options[i]])
 	_show(speaker, text, "\n".join(lines))
 	_option_count = options.size()
+	var mine: int = _token
+	if seconds > 0.0:
+		get_tree().create_timer(seconds, false).timeout.connect(func() -> void:
+			if mine == _token:
+				cancel())
 	var index: int = await picked
-	hide()
+	if mine == _token:
+		hide()
 	return index
 
 
+## Drops an open question.
+func cancel() -> void:
+	if _option_count > 0:
+		_option_count = 0
+		picked.emit(-1)
+		hide()
+
+
 func _show(speaker: String, text: String, choices: String) -> void:
+	if _option_count > 0:
+		_option_count = 0
+		picked.emit(-1)
 	_line.text = text if speaker == "" else "%s: %s" % [speaker, text]
 	_choices.text = choices
 	_choices.visible = choices != ""

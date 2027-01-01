@@ -25,6 +25,10 @@ enum State { STALK, CHASE, SEARCH, DRAG, LURE, LEAVE }
 @export var search_time: float = 3.0  # how long he stands at a hiding spot
 @export var lure_time: float = 6.0  # how long a noise holds him
 
+@export var answer_time: float = 6.0
+@export var question_chance: float = 0.75
+@export var max_questions: int = 3  # a night
+
 @export_group("Mistletoe")
 @export var circle_time: float = 6.0  # how long he paces before tearing it down
 @export var circle_radius: float = 2.0
@@ -54,6 +58,9 @@ var _was_hidden: bool = false
 var _spot_checked: bool = false
 var _seen_once: bool = false
 var _done: bool = false
+var _asking: bool = false
+var _questions: int = 0
+var _remember_wait: float = -1.0  # until he goes to last night's hiding spot
 var _final: bool = false  # 8:59, he keeps coming back
 var _milestones: Array[int] = []
 var _pose: Vector3 = Vector3.ZERO
@@ -108,6 +115,9 @@ func _appear() -> void:
 	_set_state(State.STALK)
 	_wait = start_grace
 	_done = false
+	_asking = false
+	_questions = 0
+	_remember_wait = 12.0 if Game.last_hide != "" else -1.0
 	visible = true
 	set_physics_process(true)
 
@@ -134,7 +144,16 @@ func _physics_process(delta: float) -> void:
 		_circle(delta, sprig)
 		return
 
+	if _asking:
+		# Climbing out in the middle of a question gives the game away.
+		if not _player.is_hidden:
+			get_tree().call_group("dialogue", "cancel")
+		return
+
+	_check_memory(delta)
 	_watch_hiding()
+	if _asking or _done:
+		return
 	var sees: bool = _can_see_child()
 	if not _player.is_hidden and _wait <= 0.0 and _true_position.distance_to(_player.global_position) <= catch_range \
 			and _clear_line(_true_position, _player.global_position):
@@ -238,14 +257,84 @@ func _watch_hiding() -> void:
 		elif state == State.STALK and distance < 2.5 and not _spot_checked:
 			_target = entry
 			_set_state(State.SEARCH)
-		if state == State.SEARCH and _wait > 0.0 and _wait < 0.5 and not _spot_checked and distance < 2.5:
+		if state == State.SEARCH and _wait > 0.0 and not _spot_checked and distance < 4.0:
 			_spot_checked = true
-			var spot: HideSpot = _player.hide_spot
-			if spot != null and randf() < spot.risk * 0.5:
-				_catch()
+			if _questions < max_questions and randf() < question_chance:
+				_ask()
+			else:
+				_check_spot()
 	else:
 		_spot_checked = false
 	_was_hidden = hidden
+
+
+## He looks inside, or not.
+func _check_spot() -> void:
+	var spot: HideSpot = _player.hide_spot
+	if spot == null:
+		return
+	var risk: float = 0.8 if spot.name == Game.last_hide else spot.risk * 0.5
+	if randf() < risk:
+		_catch()
+
+
+## Nothing is said about it: tonight he simply goes where the child hid last night.
+func _check_memory(delta: float) -> void:
+	if _remember_wait < 0.0 or state != State.STALK:
+		return
+	_remember_wait -= delta
+	if _remember_wait >= 0.0:
+		return
+	for node in get_tree().get_nodes_in_group("hide_spots"):
+		var spot := node as HideSpot
+		if spot.name == Game.last_hide:
+			_target = Vector3(spot.global_position.x, floorf(spot.global_position.y / 4.0) * 4.0,
+				spot.global_position.z)
+			_set_state(State.SEARCH)
+			_spot_checked = false
+
+
+## A question through the door of the hiding spot. Only he and the game know if it is a lie.
+func _ask() -> void:
+	_asking = true
+	_questions += 1
+	var questions: Array = [
+		["Are you in there?", true],
+		["Is anyone coming to help you?", true],
+		["Did you throw something at me?", Game.threw_bauble],
+		["Did you open one of the red ones?", Game.opened_trap],
+		["Do you have my snow globe?", Game.has_mistletoe],
+	]
+	var question: Array = questions.pick_random()
+	var dialogue: Control = get_tree().get_first_node_in_group("dialogue")
+	var answer: int = await dialogue.choose("Santa", question[0], ["Yes.", "No.", "(Stay silent)"], answer_time)
+	if _done or Game.stage != Game.Stage.SEARCH:
+		return
+	if not _player.is_hidden:
+		_asking = false
+		start_chase(0.0)
+		return
+	var truth: bool = question[1]
+	if answer == 0 or answer == 1:
+		if (answer == 0) == truth:
+			# Honest, but now he has heard your voice.
+			if randf() < 0.3:
+				await dialogue.say("Santa", "Good child. I hear you.", 1.8)
+				if not _done and _player.is_hidden:
+					_catch()
+				_asking = false
+				return
+			dialogue.say("Santa", "Good child.", 2.0)
+		else:
+			Game.lies_tonight += 1
+			dialogue.say("Santa", "...All right.", 2.0)
+		_asking = false
+		_leave()
+		return
+	_asking = false
+	_check_spot()
+	if not _done:
+		dialogue.say("Santa", "...Hm.", 1.5)
 
 
 ## In front of him, in range and with nothing solid between.
@@ -255,7 +344,7 @@ func _can_see_child() -> bool:
 	var to: Vector3 = _player.global_position - _true_position
 	if absf(to.y) > 1.5:
 		return false
-	var reach: float = sight_range
+	var reach: float = sight_range + minf(Game.lies_last_night, 3) * 1.0
 	var torch := _player.get_node("Head/Camera3D/Flashlight") as Node3D
 	if torch.visible:
 		reach = torch_sight_range
@@ -459,7 +548,9 @@ func _first_sight() -> void:
 	var poses: Array[Vector3] = [Vector3(0.15, 0, 0), Vector3(0, 0.4, 0.1), Vector3(0, 0, 0.25)]
 	_pose = poses[Game.loop % poses.size()]
 	_reset_model()
-	if not Game.past_answers.is_empty():
+	if Game.lies_last_night > 0:
+		get_tree().call_group("dialogue", "say", "Santa", "You lied to me last night.", 3.0)
+	elif not Game.past_answers.is_empty():
 		var lines: Dictionary = {
 			"yes": "All alone again.",
 			"no": "Still lying to me?",

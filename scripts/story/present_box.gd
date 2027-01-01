@@ -41,6 +41,7 @@ func interact(player: Node3D) -> void:
 			_say("A snow globe, with mistletoe inside. The tag says: For when he comes.")
 			Game.take_globe()
 		Content.TRAP:
+			Game.opened_trap = true
 			_play(trap_sound)
 			_say("It's empty. Something inside it starts to ring...")
 			Game.chase_requested.emit(TRAP_CHASE_SECONDS)
