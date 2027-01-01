@@ -1,6 +1,6 @@
 class_name MistletoeSpot
 extends Node3D
-## A hung sprig. In the dark it glows and he will not come under it, until he has tested it.
+## A hung sprig. In the dark it glows, and his cult forbids taking anyone from under it.
 
 const RADIUS: float = 1.3  # how close the child must stand
 
@@ -36,4 +36,4 @@ func burn() -> void:
 	burned = true
 	Game.sprig_burned = true
 	get_parent().hide()  # the leaves and this glow
-	get_tree().call_group("dialogue", "say", "", "The mistletoe withers.", 2.5)
+	get_tree().call_group("dialogue", "say", "", "He tears the mistletoe down.", 2.5)

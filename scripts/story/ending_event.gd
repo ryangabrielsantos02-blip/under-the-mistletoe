@@ -1,5 +1,5 @@
 extends Node3D
-## Holding up the snow globe at the front door ends the night.
+## Holding up the snow globe at the front door ends the night: he is arrested, and then...
 
 const DOOR_POSITION := Vector3(-20.0, 0.0, 4.0)
 
@@ -8,8 +8,8 @@ const DOOR_POSITION := Vector3(-20.0, 0.0, 4.0)
 
 @export_group("Sounds")
 @export var flash_sound: AudioStream
-@export var crumble_sound: AudioStream
-@export var car_arriving_sound: AudioStream
+@export var siren_sound: AudioStream
+@export var radio_sound: AudioStream
 @export var ending_music: AudioStream
 
 var _globe: Node3D
@@ -22,7 +22,7 @@ var _done: bool = false
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
 @onready var _dialogue: Control = get_tree().get_first_node_in_group("dialogue")
-@onready var _yule: Node3D = get_node("../../YuleMan")
+@onready var _yule: Node3D = get_node("../../Santa")
 @onready var _front_door: Door = get_node("../../House/Doors/Door_1")
 
 
@@ -78,31 +78,11 @@ func _run() -> void:
 	if _done:
 		return
 	_done = true
-	var spot: Vector3 = _yule.global_position
 	_player.frozen = true
-	Game.strike_nine()
 	if Game.secret_ending:
-		_dialogue.say("", "He nods, and walks away into the snow. The clock strikes nine.", 3.0)
+		await _run_secret()
 	else:
-		_play(flash_sound)
-		_flash.color.a = 1.0
-		create_tween().tween_property(_flash, "color:a", 0.0, 1.2)
-		_crumble(spot)
-		_leave_hat(spot)
-	await _wait(3.0)
-	_play(car_arriving_sound)
-	_headlights()
-	await _wait(2.5)
-	_front_door.is_locked = false
-	_front_door.open_to(-95.0, 1.5)
-	await _wait(1.5)
-	_play(ending_music)
-	await _dialogue.say("Mom", "We're home! Why is it so dark in here?", 3.0)
-	await _dialogue.say("Dad", "Nine o'clock on the dot. Did anyone come by?", 3.0)
-	var last_line: String = "On the floor, there is a Santa hat."
-	if Game.secret_ending:
-		last_line = "Out on the step, there is a sprig of mistletoe."
-	await _dialogue.say("", last_line, 3.5)
+		await _run_arrest()
 	var title: String = "He left quietly." if Game.secret_ending else "You made it."
 	_result.text = "9:00\n%s\nNights: %d" % [title, Game.loop + 1]
 	_panel.show()
@@ -110,31 +90,47 @@ func _run() -> void:
 	_button.grab_focus()
 
 
+## He cannot touch the globe, the clock strikes nine, the police take him. Or do they?
+func _run_arrest() -> void:
+	await _dialogue.say("Santa", "No... not that. Take it away.", 3.0)
+	await _dialogue.say("Santa", "One more minute. Please. He is waiting.", 3.0)
+	Game.strike_nine()
+	_play(flash_sound)
+	await _dialogue.say("Santa", "...Nine.", 2.5)
+	_play(siren_sound)
+	_police_lights()
+	await _wait(2.0)
+	_front_door.is_locked = false
+	_front_door.open_to(-95.0, 0.5)
+	_flash.color.a = 1.0
+	create_tween().tween_property(_flash, "color:a", 0.0, 1.0)
+	_yule.visible = false  # dragged away in the light
+	await _dialogue.say("Officer", "Down! Get on the floor! Hands where I can see them!", 3.0)
+	_play(ending_music)
+	await _dialogue.say("Mom", "The neighbors saw a stranger and called. We're here now.", 3.5)
+	await _dialogue.say("Officer", "He's in the car. You're safe.", 3.0)
+	await _wait(2.5)
+	_play(radio_sound)
+	await _dialogue.say("Radio", "...Unit two, where is he? The back seat is empty.", 4.0)
+	_leave_hat(_player.global_position - _player.global_basis.z * 1.2)
+	await _dialogue.say("", "On the floor, there is a Santa hat.", 3.5)
+
+
+func _run_secret() -> void:
+	_dialogue.say("", "He nods, and walks away into the snow. The clock strikes nine.", 3.0)
+	Game.strike_nine()
+	await _wait(5.0)
+	_front_door.is_locked = false
+	_front_door.open_to(-95.0, 1.5)
+	await _wait(1.5)
+	_play(ending_music)
+	await _dialogue.say("Mom", "We're home! Why is it so dark in here?", 3.0)
+	await _dialogue.say("Dad", "Nine o'clock on the dot. Did anyone come by?", 3.0)
+	await _dialogue.say("", "Out on the step, there is a sprig of mistletoe.", 3.5)
+
+
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false).timeout
-
-
-func _crumble(spot: Vector3) -> void:
-	var snow := CPUParticles3D.new()
-	var flake := BoxMesh.new()
-	flake.size = Vector3.ONE * 0.05
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flake.material = material
-	snow.mesh = flake
-	snow.amount = 220
-	snow.lifetime = 2.5
-	snow.one_shot = true
-	snow.explosiveness = 0.9
-	snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	snow.emission_box_extents = Vector3(0.3, 1.0, 0.2)
-	snow.direction = Vector3.UP
-	snow.initial_velocity_max = 1.0
-	snow.gravity = Vector3(0, -2.0, 0)
-	snow.position = spot + Vector3.UP
-	add_child(snow)
-	snow.emitting = true
-	_play(crumble_sound)
 
 
 func _leave_hat(spot: Vector3) -> void:
@@ -153,14 +149,20 @@ func _leave_hat(spot: Vector3) -> void:
 	hat.add_child(_mesh(trim, Vector3(0, 0.03, 0), Color.WHITE))
 
 
-func _headlights() -> void:
-	var lights := OmniLight3D.new()
-	lights.light_color = Color(1.0, 0.97, 0.85)
-	lights.light_energy = 3.0
-	lights.omni_range = 10.0
-	lights.position = Vector3(-30.0, 1.0, 4.0)
-	add_child(lights)
-	create_tween().tween_property(lights, "position:x", -22.0, 2.5)
+## Red and blue, taking turns, outside and down the hall.
+func _police_lights() -> void:
+	var lamps: Array[OmniLight3D] = []
+	for data: Array in [[Color(1.0, 0.05, 0.05), -21.5], [Color(0.1, 0.2, 1.0), -18.0]]:
+		var lamp := OmniLight3D.new()
+		lamp.light_color = data[0]
+		lamp.light_energy = 4.0
+		lamp.omni_range = 9.0
+		lamp.position = Vector3(data[1], 2.0, 4.0)
+		add_child(lamp)
+		lamps.append(lamp)
+	var blink := create_tween().set_loops()
+	blink.tween_callback(func() -> void: lamps[0].show(); lamps[1].hide()).set_delay(0.25)
+	blink.tween_callback(func() -> void: lamps[0].hide(); lamps[1].show()).set_delay(0.25)
 
 
 func _add_mesh(mesh: PrimitiveMesh, pos: Vector3, color: Color) -> void:

@@ -1,6 +1,6 @@
 class_name HouseGraph
 extends RefCounted
-## The spots the Yule Man can stand on, and which ones connect. Matches tools/gen/house.py.
+## The spots Santa walks between, and which ones connect. Matches tools/gen/house.py.
 
 const NODES: Dictionary = {
 	# Dining room, kitchen, study

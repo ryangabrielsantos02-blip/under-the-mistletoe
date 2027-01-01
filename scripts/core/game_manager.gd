@@ -19,6 +19,8 @@ signal chase_requested(seconds: float)
 signal chase_changed(on: bool)
 @warning_ignore("unused_signal")
 signal globe_found
+@warning_ignore("unused_signal")
+signal lure_made(position: Vector3)  # a loud distraction
 
 const START_MINUTES: int = 19 * 60 + 30  # 7:30 PM
 const END_MINUTES: int = 21 * 60         # 9:00 PM
@@ -120,7 +122,7 @@ func earned_secret() -> bool:
 		and past_answers.all(func(answer: String) -> bool: return answer == "yes")
 
 
-## Call when the Yule Man catches the child.
+## Call when Santa catches the child.
 func player_caught() -> void:
 	loop += 1
 	past_answers.append(santa_answer)

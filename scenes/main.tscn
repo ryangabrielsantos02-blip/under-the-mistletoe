@@ -11,7 +11,7 @@
 [ext_resource type="Script" path="res://scripts/world/clock.gd" id="7_clock"]
 [ext_resource type="Script" path="res://scripts/story/phone_spot.gd" id="8_phone"]
 
-[ext_resource type="Script" path="res://scripts/entities/yule_man.gd" id="9_yule"]
+[ext_resource type="Script" path="res://scripts/entities/santa_killer.gd" id="9_yule"]
 
 [ext_resource type="Script" path="res://scripts/story/ending_event.gd" id="10_end"]
 
@@ -53,7 +53,7 @@ script = ExtResource("7_clock")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1, -1.65)
 script = ExtResource("8_phone")
 
-[node name="YuleMan" type="Node3D" parent="."]
+[node name="Santa" type="Node3D" parent="."]
 script = ExtResource("9_yule")
 
 [node name="EndingEvent" type="Node3D" parent="Story"]

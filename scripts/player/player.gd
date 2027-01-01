@@ -126,6 +126,11 @@ func _update_noise(delta: float) -> void:
 		Game.make_noise(global_position, sprint_noise_radius)
 
 
+## Where the child was standing before hiding (or is standing now).
+func stand_position() -> Vector3:
+	return _unhide_position if is_hidden else global_position
+
+
 ## Hide spots call this. pos is where the child sits while hidden.
 func set_hidden(value: bool, pos: Vector3 = Vector3.ZERO) -> void:
 	if value == is_hidden:

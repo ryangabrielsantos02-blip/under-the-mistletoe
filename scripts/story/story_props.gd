@@ -73,7 +73,32 @@ const RIDDLES: Dictionary = {
 }
 
 
+## Things to lure him with, and the shrine that shows what he worships.
+const BAUBLES: Array[Vector3] = [
+	Vector3(-5.0, 0.15, 6.0), Vector3(8.0, 0.15, 4.0), Vector3(-10.0, 0.15, -8.0),
+	Vector3(2.0, 0.15, -4.0), Vector3(-6.0, 4.15, -1.0), Vector3(7.0, 4.15, 7.5),
+]
+const MUSIC_BOXES: Array[Vector3] = [
+	Vector3(1.0, 0.9, 7.2), Vector3(11.2, 0.9, -1.2), Vector3(-4.6, 0.9, -9.2), Vector3(9.0, 4.9, -1.4),
+]
+
+
 func _ready() -> void:
+	for pos in BAUBLES:
+		var bauble := Bauble.new()
+		bauble.position = pos
+		bauble.add_child(_shape(Vector3(0.35, 0.3, 0.35)))
+		add_child(bauble)
+	for pos in MUSIC_BOXES:
+		var music_box := MusicBox.new()
+		music_box.position = pos
+		music_box.add_child(_shape(Vector3(0.4, 0.35, 0.4)))
+		music_box.add_child(_mesh(Vector3(0.35, 0.22, 0.25), Vector3.ZERO, Color(0.55, 0.4, 0.1)))
+		music_box.add_child(_mesh(Vector3(0.5, 0.75, 0.4), Vector3(0, -0.5, 0), Color(0.3, 0.18, 0.1)))
+		add_child(music_box)
+	var shrine := Shrine.new()
+	shrine.position = Vector3(8.0, 0.0, -9.5)
+	add_child(shrine)
 	_build_presents()
 	for data in HIDES:
 		_build_hide(data)

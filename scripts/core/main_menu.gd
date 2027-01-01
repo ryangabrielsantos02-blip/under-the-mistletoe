@@ -23,7 +23,7 @@ func _ready() -> void:
 	_button(column, "Start", _start).grab_focus()
 	_button(column, "Quit", func() -> void: get_tree().quit())
 	var keys := Label.new()
-	keys.text = "WASD move  Shift sprint  Ctrl crouch\nClick use  F flashlight  Q globe  Esc pause"
+	keys.text = "WASD move  Shift sprint  Ctrl crouch\nClick use  Right click throw  F flashlight\nQ globe  Esc pause"
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	keys.add_theme_font_size_override("font_size", 8)
 	column.add_child(keys)

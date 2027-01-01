@@ -6,6 +6,8 @@
 
 [ext_resource type="Script" path="res://scripts/world/flashlight.gd" id="4_torch"]
 
+[ext_resource type="Script" path="res://scripts/player/thrower.gd" id="5_throw"]
+
 [node name="Player" type="CharacterBody3D" unique_id=464003227]
 script = ExtResource("1_g2els")
 
@@ -21,3 +23,6 @@ script = ExtResource("3_ray")
 
 [node name="Flashlight" type="SpotLight3D" parent="Head/Camera3D"]
 script = ExtResource("4_torch")
+
+[node name="Thrower" type="Node3D" parent="Head/Camera3D"]
+script = ExtResource("5_throw")

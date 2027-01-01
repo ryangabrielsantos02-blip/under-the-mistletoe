@@ -70,7 +70,7 @@ func close_and_lock(seconds: float) -> void:
 	open_to(0.0, seconds)
 
 
-## The Yule Man forces the door. It swings away from from_position.
+## Santa forces the door. It swings away from from_position.
 func shove_open(from_position: Vector3) -> void:
 	if is_locked:
 		return
