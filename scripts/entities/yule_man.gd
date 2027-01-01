@@ -4,7 +4,7 @@ extends Node3D
 
 @export var step_interval: float = 1.4
 @export var start_grace: float = 6.0
-@export var minutes_per_step: int = 1
+@export var steps_per_minute: int = 2  # unseen moves for each clock minute
 @export var lunge_range: float = 4.5
 @export var lunge_delay: float = 1.2
 @export var catch_range: float = 1.3
@@ -35,6 +35,7 @@ var _seen_once: bool = false
 var _hide_time: float = 0.0
 var _hide_checked: bool = false
 var _done: bool = false
+var _steps: int = 0
 var _chasing: bool = false
 var _final: bool = false  # 8:59, he never gives up
 var _chase_time_left: float = 0.0  # 0 = no time limit
@@ -180,7 +181,9 @@ func _step(delta: float) -> void:
 	global_position = goal
 	_face_player()
 	_step_wait = step_interval
-	Game.advance_clock(minutes_per_step)
+	_steps += 1
+	if _steps % steps_per_minute == 0:
+		Game.advance_clock(1)
 	_play(step_sound)
 
 

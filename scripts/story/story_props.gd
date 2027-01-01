@@ -31,8 +31,34 @@ const HIDES: Array[Dictionary] = [
 		"risk": 0.3, "color": Color(0.8, 0.82, 0.85)},
 ]
 
+## One per room. Each night three of them are red: the globe and two traps.
+const PRESENTS: Array[Dictionary] = [
+	{"room": "kitchen", "pos": Vector3(-7.2, 0.25, -5.2)},
+	{"room": "present", "pos": Vector3(7.2, 0.25, -1.2)},
+	{"room": "bathroom", "pos": Vector3(4.6, 0.25, 5.4)},
+	{"room": "bedroom_a", "pos": Vector3(-3.0, 4.25, -5.3)},
+	{"room": "upper_bath", "pos": Vector3(-1.3, 4.25, -5.3)},
+	{"room": "bedroom_b", "pos": Vector3(7.0, 4.25, -5.0)},
+]
+
+const RIDDLES: Dictionary = {
+	"kitchen": ["Look where supper is made.", "It waits downstairs, where the plates live.",
+		"Near the table you set tonight."],
+	"present": ["Downstairs, where the morning sun comes in, past the living room.",
+		"A small room beside the kitchen, downstairs.", "Below the east bedroom."],
+	"bathroom": ["Where you wash, on the ground floor.", "Downstairs, water runs beside it.",
+		"The smallest room under the landing."],
+	"bedroom_a": ["Upstairs, where you could hide among the coats.",
+		"Sleep on it: the bedroom above the front of the house.", "Climb up, then go west to bed."],
+	"upper_bath": ["Upstairs, where the water runs.", "Between the two bedrooms.",
+		"Climb up and look beside the tub."],
+	"bedroom_b": ["Upstairs, the bedroom to the east.", "Climb up, then sleep where the sun rises.",
+		"The bed farthest from the front door."],
+}
+
 
 func _ready() -> void:
+	_build_presents()
 	for data in HIDES:
 		_build_hide(data)
 	for data in CHORES:
@@ -82,6 +108,34 @@ func _build(data: Dictionary) -> void:
 		result.add_child(_mesh(Vector3(0.3, 0.2, 0.3), Vector3.ZERO, Color(0.15, 0.55, 0.2)))
 		result.add_child(_mesh(Vector3(0.08, 0.08, 0.08), Vector3(0, -0.14, 0), Color.WHITE))
 	add_child(chore)
+
+
+func _build_presents() -> void:
+	var order: Array = range(PRESENTS.size())
+	order.shuffle()
+	var globe_room: String = PRESENTS[order[0]]["room"]
+	var lines: Array = (RIDDLES[globe_room] as Array).duplicate()
+	lines.shuffle()
+	var wrapping: Array[Color] = [Color(0.15, 0.4, 0.2), Color(0.15, 0.2, 0.55), Color(0.75, 0.75, 0.8)]
+	for i in order.size():
+		var present := PresentBox.new()
+		present.name = "Present_" + str(PRESENTS[order[i]]["room"])
+		present.position = PRESENTS[order[i]]["pos"]
+		var red: bool = i < 3
+		if i == 0:
+			present.content = PresentBox.Content.GLOBE
+		elif red:
+			present.content = PresentBox.Content.TRAP
+		else:
+			present.riddle = lines[i - 3]
+		var color: Color = Color(0.7, 0.05, 0.05) if red else wrapping[i - 3]
+		present.add_child(_shape(Vector3(0.5, 0.5, 0.5)))
+		present.add_child(_mesh(Vector3(0.45, 0.4, 0.45), Vector3(0, -0.05, 0), color))
+		var lid := _mesh(Vector3(0.5, 0.1, 0.5), Vector3(0, 0.18, 0), color.darkened(0.25))
+		lid.add_child(_mesh(Vector3(0.52, 0.11, 0.08), Vector3.ZERO, Color(0.9, 0.75, 0.3)))
+		present.add_child(lid)
+		present.lid = lid
+		add_child(present)
 
 
 func _build_hide(data: Dictionary) -> void:

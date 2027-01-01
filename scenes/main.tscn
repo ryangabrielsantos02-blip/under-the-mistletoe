@@ -13,6 +13,8 @@
 
 [ext_resource type="Script" path="res://scripts/entities/yule_man.gd" id="9_yule"]
 
+[ext_resource type="Script" path="res://scripts/story/ending_event.gd" id="10_end"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.02, 0.03, 0.06, 1)
@@ -51,3 +53,6 @@ script = ExtResource("8_phone")
 
 [node name="YuleMan" type="Node3D" parent="."]
 script = ExtResource("9_yule")
+
+[node name="EndingEvent" type="Node3D" parent="Story"]
+script = ExtResource("10_end")

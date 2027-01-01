@@ -26,10 +26,12 @@ var _visiting: bool = false
 
 func _ready() -> void:
 	add_child(_audio)
+	add_to_group("story_goal")
+	Game.globe_found.connect(update_goal)
 	_build_santa()
 	_build_answer_door()
 	Game.stage_changed.connect(_on_stage_changed)
-	Game.task_completed.connect(func(_id: String) -> void: _update_goal())
+	Game.task_completed.connect(func(_id: String) -> void: update_goal())
 	_start.call_deferred()
 
 
@@ -53,14 +55,14 @@ func _start() -> void:
 
 func _on_stage_changed(stage: int) -> void:
 	_answer.set_enabled(stage == Game.Stage.DOORBELL)
-	_update_goal()
+	update_goal()
 	if stage == Game.Stage.DOORBELL:
 		_ring()
 	elif stage == Game.Stage.SANTA:
 		_visit()
 
 
-func _update_goal() -> void:
+func update_goal() -> void:
 	var goal: String = ""
 	if Game.stage == Game.Stage.CHORES:
 		var hung: int = 0
@@ -79,7 +81,11 @@ func _update_goal() -> void:
 	elif Game.stage == Game.Stage.BLACKOUT:
 		goal = "Try the phone\n[F] Flashlight"
 	elif Game.stage == Game.Stage.SEARCH:
-		goal = "Find the snow globe"
+		goal = "Find the snow globe\nRed: the globe or a trap\nOthers: a clue"
+		if Game.has_mistletoe:
+			goal = "Go to the front door\n[Q] Hold up the globe"
+		elif Game.globe_hint != "":
+			goal = "Find the snow globe\n" + Game.globe_hint
 	get_tree().call_group("hud_info", "set_goal", goal)
 
 
