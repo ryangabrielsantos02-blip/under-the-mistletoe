@@ -1,13 +1,13 @@
 extends CharacterBody3D
-## The child. The origin is at the feet.
+## The player. The origin is at the feet.
 
 signal stamina_changed(value: float, exhausted: bool)
 
 const RADIUS: float = 0.3
-const STAND_HEIGHT: float = 1.4
-const CROUCH_HEIGHT: float = 0.9
-const STAND_EYE: float = 1.2
-const CROUCH_EYE: float = 0.75
+const STAND_HEIGHT: float = 1.9
+const CROUCH_HEIGHT: float = 1.1
+const STAND_EYE: float = 1.7
+const CROUCH_EYE: float = 0.95
 
 @export_group("Movement")
 @export var walk_speed: float = 3.0

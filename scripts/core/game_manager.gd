@@ -22,8 +22,8 @@ signal globe_found
 @warning_ignore("unused_signal")
 signal lure_made(position: Vector3)  # a loud distraction
 
-const START_MINUTES: int = 19 * 60 + 30  # 7:30 PM
-const END_MINUTES: int = 21 * 60         # 9:00 PM
+const START_MINUTES: int = 23 * 60 + 15  # 11:15 PM
+const END_MINUTES: int = 24 * 60         # midnight
 const MAX_MISTLETOE: int = 3
 
 var stage: Stage = Stage.INTRO
