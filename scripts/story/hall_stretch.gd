@@ -2,7 +2,7 @@ extends Node
 ## Without the globe, the front door never gets closer: the child is quietly
 ## carried one hall light back. The hall looks the same all along, so it does not show.
 
-const TRIGGER_X: float = -17.0
+const TRIGGER_X: float = -15.0
 const STEP_BACK: float = 4.0
 
 @export var stretch_sound: AudioStream
@@ -21,7 +21,7 @@ func _physics_process(_delta: float) -> void:
 	if Game.stage != Game.Stage.SEARCH or Game.has_mistletoe:
 		return
 	var pos: Vector3 = _player.global_position
-	if pos.x >= TRIGGER_X or pos.y > 2.0 or absf(pos.z - 4.0) > 1.0:
+	if pos.x >= TRIGGER_X or pos.y > 2.0 or absf(pos.z - 3.0) > 1.0:
 		return
 	_player.global_position.x += STEP_BACK
 	_player.reset_physics_interpolation()

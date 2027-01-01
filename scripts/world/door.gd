@@ -53,6 +53,11 @@ func interact(player: Node3D) -> void:
 		open_to(0.0, swing_time)
 
 
+## Swings the door so it moves away from this point.
+func open_away_from(point: Vector3) -> void:
+	open_to(open_angle * _side_of(point), swing_time)
+
+
 func is_closed() -> bool:
 	return absf(_angle) < 3.0
 

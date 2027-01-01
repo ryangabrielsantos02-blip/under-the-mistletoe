@@ -3,83 +3,96 @@ extends Node3D
 ## Block shapes for now; the Christmas models replace them later.
 
 const CHORES: Array[Dictionary] = [
-	{"id": "table", "prompt": "Set the table", "pos": Vector3(-8.0, 0.8, -7.8),
+	{"id": "table", "prompt": "Set the table", "pos": Vector3(-7.0, 0.8, -6.5),
 		"hit": Vector3(1.6, 0.2, 1.0)},
-	{"id": "cookies", "prompt": "Put out cookies", "pos": Vector3(-1.0, 0.7, 1.0),
+	{"id": "cookies", "prompt": "Put out cookies", "pos": Vector3(0.0, 0.7, 5.8),
 		"hit": Vector3(0.6, 0.2, 0.6)},
-	{"id": "mistletoe_1", "prompt": "Hang mistletoe", "pos": Vector3(-9.0, 2.1, 6.0),
+	{"id": "mistletoe_1", "prompt": "Hang mistletoe", "pos": Vector3(-7.0, 2.1, 5.0),
 		"hit": Vector3(0.5, 0.5, 0.5)},
-	{"id": "mistletoe_2", "prompt": "Hang mistletoe", "pos": Vector3(1.5, 2.1, -8.0),
+	{"id": "mistletoe_2", "prompt": "Hang mistletoe", "pos": Vector3(2.0, 2.1, -4.6),
 		"hit": Vector3(0.5, 0.5, 0.5)},
-	{"id": "mistletoe_3", "prompt": "Hang mistletoe", "pos": Vector3(6.0, 6.1, 5.0),
+	{"id": "mistletoe_3", "prompt": "Hang mistletoe", "pos": Vector3(7.0, 6.1, 6.5),
 		"hit": Vector3(0.5, 0.5, 0.5)},
 ]
 
 ## offset = where the child's feet go while hidden, facing = which way they look.
 const HIDES: Array[Dictionary] = [
-	{"name": "Couch", "prompt": "Hide behind the couch", "pos": Vector3(2.4, 0.45, -1.3),
-		"size": Vector3(1.8, 0.9, 0.7), "offset": Vector3(0, -0.95, -0.35), "facing": PI,
+	{"name": "Couch", "prompt": "Hide behind the couch", "pos": Vector3(3.6, 0.45, 0.95),
+		"size": Vector3(1.8, 0.9, 0.7), "offset": Vector3(0, -0.95, -0.4), "facing": PI,
 		"risk": 0.4, "color": Color(0.25, 0.3, 0.2)},
-	{"name": "Closet", "prompt": "Hide in the closet", "pos": Vector3(-11.4, 5.1, -9.4),
+	{"name": "Sideboard", "prompt": "Hide in the sideboard", "pos": Vector3(-9.3, 1.1, -7.4),
 		"size": Vector3(1.0, 2.2, 0.9), "offset": Vector3(0, -1.1, 0), "facing": -PI * 0.75,
-		"risk": 0.2, "color": Color(0.3, 0.18, 0.1)},
-	{"name": "Wardrobe", "prompt": "Hide in the wardrobe", "pos": Vector3(4.6, 5.1, -9.4),
-		"size": Vector3(1.0, 2.2, 0.9), "offset": Vector3(0, -1.1, 0), "facing": -PI * 0.75,
-		"risk": 0.3, "color": Color(0.35, 0.22, 0.14)},
-	{"name": "Cupboard", "prompt": "Hide in the cupboard", "pos": Vector3(11.4, 1.1, -9.4),
+		"risk": 0.3, "color": Color(0.28, 0.17, 0.09)},
+	{"name": "PantryShelf", "prompt": "Hide in the pantry", "pos": Vector3(5.3, 1.1, -5.4),
 		"size": Vector3(1.0, 2.2, 0.9), "offset": Vector3(0, -1.1, 0), "facing": PI * 0.75,
-		"risk": 0.25, "color": Color(0.22, 0.13, 0.08)},
-	{"name": "Tub", "prompt": "Hide in the tub", "pos": Vector3(11.1, 0.3, 9.3),
-		"size": Vector3(1.5, 0.6, 0.9), "offset": Vector3(0, -0.6, 0), "facing": PI / 4.0,
-		"risk": 0.3, "color": Color(0.8, 0.82, 0.85)},
-	{"name": "UpstairsTub", "prompt": "Hide in the tub", "pos": Vector3(1.0, 4.3, -9.4),
+		"risk": 0.25, "color": Color(0.28, 0.17, 0.09)},
+	{"name": "Basket", "prompt": "Hide in the laundry", "pos": Vector3(-9.3, 0.6, 9.3),
+		"size": Vector3(1.0, 1.2, 0.9), "offset": Vector3(0, -0.6, 0), "facing": -PI * 0.25,
+		"risk": 0.25, "color": Color(0.6, 0.55, 0.4)},
+	{"name": "Tub", "prompt": "Hide in the tub", "pos": Vector3(11.1, 0.3, 7.4),
+		"size": Vector3(1.5, 0.6, 0.9), "offset": Vector3(0, -0.6, 0), "facing": PI * 0.25,
+		"risk": 0.35, "color": Color(0.8, 0.82, 0.85)},
+	{"name": "Closet", "prompt": "Hide in the closet", "pos": Vector3(-9.3, 5.1, -7.4),
+		"size": Vector3(1.0, 2.2, 0.9), "offset": Vector3(0, -1.1, 0), "facing": -PI * 0.75,
+		"risk": 0.2, "color": Color(0.28, 0.17, 0.09)},
+	{"name": "UpstairsTub", "prompt": "Hide in the tub", "pos": Vector3(1.1, 4.3, -5.4),
 		"size": Vector3(1.5, 0.6, 0.9), "offset": Vector3(0, -0.6, 0), "facing": PI,
 		"risk": 0.3, "color": Color(0.8, 0.82, 0.85)},
+	{"name": "Crate", "prompt": "Hide in the big box", "pos": Vector3(5.3, 4.7, -5.3),
+		"size": Vector3(1.1, 1.4, 1.1), "offset": Vector3(0, -0.7, 0), "facing": PI * 0.75,
+		"risk": 0.2, "color": Color(0.45, 0.33, 0.18)},
+	{"name": "Wardrobe", "prompt": "Hide in your wardrobe", "pos": Vector3(11.3, 5.1, -7.4),
+		"size": Vector3(1.0, 2.2, 0.9), "offset": Vector3(0, -1.1, 0), "facing": PI * 0.75,
+		"risk": 0.35, "color": Color(0.28, 0.17, 0.09)},
 ]
 
 ## One possible spot per room. Each night six rooms get a present:
 ## three are red (the globe and two traps), three hold a clue.
 const PRESENTS: Array[Dictionary] = [
-	{"room": "dining", "pos": Vector3(-11.2, 0.25, -2.9)},
-	{"room": "kitchen", "pos": Vector3(-3.2, 0.25, -9.2)},
-	{"room": "study", "pos": Vector3(11.2, 0.25, -2.9)},
-	{"room": "present", "pos": Vector3(11.2, 0.25, 5.2)},
-	{"room": "bathroom", "pos": Vector3(4.8, 0.25, 9.2)},
-	{"room": "parents", "pos": Vector3(-4.8, 4.25, -9.2)},
-	{"room": "upper_bath", "pos": Vector3(-3.2, 4.25, -9.2)},
-	{"room": "child", "pos": Vector3(11.2, 4.25, -9.2)},
-	{"room": "playroom", "pos": Vector3(11.2, 4.25, 5.2)},
+	{"room": "dining", "pos": Vector3(-9.2, 0.25, -0.8)},
+	{"room": "kitchen", "pos": Vector3(-1.2, 0.25, -5.2)},
+	{"room": "study", "pos": Vector3(11.2, 0.25, -2.8)},
+	{"room": "present", "pos": Vector3(13.2, 0.25, 3.2)},
+	{"room": "laundry", "pos": Vector3(-9.2, 0.25, 6.8)},
+	{"room": "parents", "pos": Vector3(-2.8, 4.25, -6.6)},
+	{"room": "upper_bath", "pos": Vector3(-1.3, 4.25, -5.3)},
+	{"room": "boxroom", "pos": Vector3(2.8, 4.25, -5.3)},
+	{"room": "child", "pos": Vector3(6.8, 4.25, -7.2)},
+	{"room": "playroom", "pos": Vector3(13.2, 4.25, 3.2)},
 ]
 
 const RIDDLES: Dictionary = {
-	"dining": ["Where the family sits to eat.", "Downstairs, west of the stove.",
+	"dining": ["Where the family sits to eat.", "Downstairs, through the coat room, north.",
 		"Near the table you set tonight."],
-	"kitchen": ["Look where supper is made.", "Between the dining table and the study.",
-		"Downstairs, north, in the middle."],
-	"study": ["Downstairs, where Dad does his paperwork.", "East of the kitchen.",
-		"The far north-east corner, ground floor."],
-	"present": ["The room where the wrapping is done.", "Downstairs, east of the living room.",
+	"kitchen": ["Look where supper is made.", "Between the dining table and the pantry.",
+		"Downstairs, north of the living room."],
+	"study": ["Downstairs, where Dad does his paperwork.", "Past the pantry.",
+		"At the top of the back hall, ground floor."],
+	"present": ["The room where the wrapping is done.", "Downstairs, off the back hall.",
 		"Below the playroom."],
-	"bathroom": ["Where you wash, on the ground floor.", "Downstairs, past the foot of the stairs, east.",
-		"Below the landing, water runs."],
+	"laundry": ["Where wet clothes tumble.", "Downstairs, off the coat room, to the south.",
+		"By the foot of the stairs, through the west door."],
 	"parents": ["Where Mom and Dad sleep.", "Upstairs, the far western room.",
-		"At the end of the gallery."],
-	"upper_bath": ["Upstairs, where the water runs.", "Between the two bedrooms.",
+		"At the west end of the gallery."],
+	"upper_bath": ["Upstairs, where the water runs.", "Between Mom and Dad and the old boxes.",
 		"Above the kitchen."],
-	"child": ["Where you should be sleeping.", "Upstairs, the north-east bedroom.",
+	"boxroom": ["Where old things are packed away.", "Upstairs, off the gallery, to the east.",
+		"Among the cardboard."],
+	"child": ["Where you woke up tonight.", "Upstairs, the north-east bedroom.",
 		"Above the study."],
-	"playroom": ["Where your toys are.", "Upstairs, east of the landing.",
+	"playroom": ["Where your toys are.", "Upstairs, off the hall, to the east.",
 		"Above the wrapping room."],
 }
 
 
 ## Things to lure him with, and the shrine that shows what he worships.
 const BAUBLES: Array[Vector3] = [
-	Vector3(-5.0, 0.15, 6.0), Vector3(8.0, 0.15, 4.0), Vector3(-10.0, 0.15, -8.0),
-	Vector3(2.0, 0.15, -4.0), Vector3(-6.0, 4.15, -1.0), Vector3(7.0, 4.15, 7.5),
+	Vector3(-2.0, 0.15, 2.0), Vector3(12.0, 0.15, -0.8), Vector3(-8.0, 0.15, -2.0),
+	Vector3(3.4, 0.15, -1.0), Vector3(2.0, 4.15, 1.4), Vector3(6.6, 4.15, 7.0),
+	Vector3(-5.0, 0.15, 9.0),
 ]
 const MUSIC_BOXES: Array[Vector3] = [
-	Vector3(1.0, 0.9, 7.2), Vector3(11.2, 0.9, -1.2), Vector3(-4.6, 0.9, -9.2), Vector3(9.0, 4.9, -1.4),
+	Vector3(3.0, 0.9, 7.4), Vector3(13.3, 0.9, -1.3), Vector3(-2.7, 0.9, -7.3), Vector3(13.3, 4.9, -1.3),
 ]
 
 
@@ -97,7 +110,7 @@ func _ready() -> void:
 		music_box.add_child(_mesh(Vector3(0.5, 0.75, 0.4), Vector3(0, -0.5, 0), Color(0.3, 0.18, 0.1)))
 		add_child(music_box)
 	var shrine := Shrine.new()
-	shrine.position = Vector3(8.0, 0.0, -9.5)
+	shrine.position = Vector3(9.0, 0.0, -7.5)
 	add_child(shrine)
 	_build_presents()
 	for data in HIDES:

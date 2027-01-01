@@ -9,7 +9,6 @@ const STRANGER: String = "Stranger"
 
 @export_group("Sounds")
 @export var doorbell_sound: AudioStream
-@export var car_leaving_sound: AudioStream
 @export var santa_voice_sound: AudioStream
 @export var door_close_sound: AudioStream
 
@@ -32,7 +31,6 @@ func _ready() -> void:
 	_build_answer_door()
 	Game.stage_changed.connect(_on_stage_changed)
 	Game.task_completed.connect(func(_id: String) -> void: update_goal())
-	_start.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -42,15 +40,6 @@ func _process(delta: float) -> void:
 	if _minute_timer >= seconds_per_game_minute:
 		_minute_timer = 0.0
 		Game.advance_clock(1)
-
-
-func _start() -> void:
-	Game.set_stage(Game.Stage.INTRO)
-	_play(car_leaving_sound)
-	await _dialogue.say("Mom", "One last shopping run. We'll be back by nine.", 3.0)
-	await _dialogue.say("Dad", "Do your chores. And don't open the door to strangers.", 3.0)
-	if Game.stage == Game.Stage.INTRO:
-		Game.set_stage(Game.Stage.CHORES)
 
 
 func _on_stage_changed(stage: int) -> void:
@@ -102,7 +91,7 @@ func _visit() -> void:
 		return
 	_visiting = true
 	_player.frozen = true
-	_player.global_position = Vector3(-18.6, 0.0, 4.0)
+	_player.global_position = Vector3(-16.6, 0.0, 3.0)
 	_player.rotation.y = PI / 2.0  # face the front door
 	_santa.show()
 	_front_door.open_to(-95.0, 1.2)
@@ -150,7 +139,7 @@ func _build_answer_door() -> void:
 	_answer = Interactable.new()
 	_answer.name = "AnswerDoor"
 	_answer.prompt_text = "Answer the door"
-	_answer.position = Vector3(-19.85, 1.2, 4.0)
+	_answer.position = Vector3(-17.85, 1.2, 3.0)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.1, 2.4, 1.3)
@@ -170,7 +159,7 @@ func _build_santa() -> void:
 		_santa.add_child(_part(Vector3(0.45, 0.45, 0.45), 1.65, Color(0.7, 0.55, 0.45)))
 		_santa.add_child(_part(Vector3(0.5, 0.3, 0.5), 2.0, Color(0.55, 0.05, 0.05)))
 	add_child(_santa)
-	_santa.position = Vector3(-21.0, 0.0, 4.0)
+	_santa.position = Vector3(-19.0, 0.0, 3.0)
 	_santa.rotation.y = PI / 2.0
 	var porch_light := OmniLight3D.new()
 	porch_light.position = Vector3(0.0, 2.2, 0.8)

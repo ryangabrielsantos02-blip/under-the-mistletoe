@@ -1,7 +1,7 @@
 extends Node3D
 ## Holding up the snow globe at the front door ends the night: he is arrested, and then...
 
-const DOOR_POSITION := Vector3(-20.0, 0.0, 4.0)
+const DOOR_POSITION := Vector3(-18.0, 0.0, 3.0)
 
 @export var use_range: float = 9.0
 @export var door_range: float = 5.0
@@ -152,12 +152,12 @@ func _leave_hat(spot: Vector3) -> void:
 ## Red and blue, taking turns, outside and down the hall.
 func _police_lights() -> void:
 	var lamps: Array[OmniLight3D] = []
-	for data: Array in [[Color(1.0, 0.05, 0.05), -21.5], [Color(0.1, 0.2, 1.0), -18.0]]:
+	for data: Array in [[Color(1.0, 0.05, 0.05), -19.5], [Color(0.1, 0.2, 1.0), -16.0]]:
 		var lamp := OmniLight3D.new()
 		lamp.light_color = data[0]
 		lamp.light_energy = 4.0
 		lamp.omni_range = 9.0
-		lamp.position = Vector3(data[1], 2.0, 4.0)
+		lamp.position = Vector3(data[1], 2.0, 3.0)
 		add_child(lamp)
 		lamps.append(lamp)
 	var blink := create_tween().set_loops()

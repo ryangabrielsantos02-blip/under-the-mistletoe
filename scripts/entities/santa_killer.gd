@@ -6,20 +6,20 @@ extends Node3D
 enum State { STALK, CHASE, SEARCH, DRAG, LURE, LEAVE }
 
 @export var walk_speed: float = 1.5
-@export var chase_speed: float = 2.6  # the child walks 3.0 and sprints 4.8
+@export var chase_speed: float = 2.2  # the child walks 3.0 and sprints 4.8
 @export var start_grace: float = 6.0
 @export var seconds_per_minute: float = 5.0  # one game minute for every this long he is walking
-@export var door_delay: float = 2.0
+@export var door_delay: float = 2.5
 @export var catch_range: float = 0.9
 @export var burst_interval: float = 0.09  # stop-motion: how often he visibly moves
 
 @export_group("Senses")
-@export var sight_range: float = 9.0
+@export var sight_range: float = 8.0
 @export var crouch_sight_range: float = 5.0
 @export var torch_sight_range: float = 12.0
-@export var reaction_time: float = 0.5  # how long he must see the child before running
-@export var lose_time: float = 8.0  # seconds out of sight before he gives up a chase
-@export var hearing_range: float = 28.0  # for baubles and music boxes
+@export var reaction_time: float = 0.9  # how long he must see the child before running
+@export var lose_time: float = 5.0  # seconds out of sight before he gives up a chase
+@export var hearing_range: float = 40.0  # for baubles and music boxes
 
 @export_group("Hiding and distractions")
 @export var search_time: float = 3.0  # how long he stands at a hiding spot
@@ -37,7 +37,7 @@ enum State { STALK, CHASE, SEARCH, DRAG, LURE, LEAVE }
 
 var state: State = State.STALK
 var _true_position: Vector3  # where he really is between bursts
-var _waypoint: String = "bed_p"
+var _waypoint: String = "par"
 var _target: Vector3  # where he is walking to
 var _last_seen: Vector3
 var _state_time: float = 0.0
@@ -330,7 +330,7 @@ func start_chase(seconds: float) -> void:
 	if state == State.CHASE:
 		return
 	_set_state(State.CHASE)
-	_wait = 0.8  # a moment's warning before he runs
+	_wait = 1.4  # a moment's warning before he runs
 	_face_player()
 	_play(spotted_sound)
 	if chase_music != null:

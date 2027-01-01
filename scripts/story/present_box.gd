@@ -9,7 +9,7 @@ enum Content { GLOBE, TRAP, RIDDLE }
 @export var globe_sound: AudioStream
 
 const NOISE_RADIUS: float = 12.0
-const TRAP_CHASE_SECONDS: float = 22.0
+const TRAP_CHASE_SECONDS: float = 16.0
 
 var content: Content = Content.RIDDLE
 var riddle: String = ""

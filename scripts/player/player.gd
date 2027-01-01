@@ -17,7 +17,7 @@ const CROUCH_EYE: float = 0.75
 
 @export_group("Stamina")
 @export var max_stamina: float = 100.0
-@export var drain_rate: float = 22.0
+@export var drain_rate: float = 16.0
 @export var regen_rate: float = 15.0
 @export var regen_delay: float = 1.0
 @export var recover_needed: float = 25.0

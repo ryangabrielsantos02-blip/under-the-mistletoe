@@ -1,8 +1,10 @@
-"""Writes scenes/house.tscn (block version of the reference layout). Run from the project root."""
+"""Writes scenes/house.tscn from the room list below (block version). Run from the project root."""
 import math
 
 COLORS = {"wall": "0.55, 0.5, 0.45", "floor": "0.32, 0.2, 0.12", "ceil": "0.42, 0.4, 0.38",
-          "door": "0.4, 0.18, 0.1", "rail": "0.25, 0.14, 0.08"}
+          "door": "0.4, 0.18, 0.1", "rail": "0.25, 0.14, 0.08", "wood": "0.3, 0.17, 0.09",
+          "cloth": "0.32, 0.12, 0.14", "white": "0.75, 0.76, 0.78", "green": "0.08, 0.26, 0.13",
+          "card": "0.45, 0.33, 0.18"}
 meshes, shapes, visuals, colliders, doors, lights = {}, {}, [], [], [], []
 
 
@@ -28,21 +30,6 @@ def box(x0, x1, y0, y1, z0, z1, mat):
     solid(size, ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), mat)
 
 
-def wall(axis, at, a, b, y, gaps=(), height=3.8):
-    """A wall running along 'x' or 'z'. gaps = start of each 1.2 m doorway."""
-    def piece(s, e, y0, y1):
-        if axis == "x":
-            box(s, e, y0, y1, at - 0.1, at + 0.1, "wall")
-        else:
-            box(at - 0.1, at + 0.1, y0, y1, s, e, "wall")
-    start = a
-    for gap in sorted(gaps):
-        piece(start, gap, y, y + height)
-        piece(gap, gap + 1.2, y + 2.4, y + height)  # lintel
-        start = gap + 1.2
-    piece(start, b, y, y + height)
-
-
 def door(name, axis, at, start, y, locked=False):
     # Along x: hinge at (start, at). Along z: turned -90 so the panel runs toward +z.
     pos = (start, y, at) if axis == "x" else (at, y, start)
@@ -59,82 +46,155 @@ def light(name, x, y, z, rng=9.0):
     lights.append(f'[node name="{name}" type="OmniLight3D" parent="Lights"]\n{xform((x, y, z))}\nlight_color = Color(1, 0.82, 0.6, 1)\nlight_energy = 0.9\nomni_range = {rng}\n')
 
 
-# The house is 24 x 20 m on a 4 m grid (x -12..12, z -10..10).
-# Floors, upper floor (open above the living room), roof
-box(-12, 12, -0.2, 0, -10, 10, "floor")
-box(-12, 12, 3.8, 4, -10, 0, "floor")
-box(4, 12, 3.8, 4, 0, 10, "floor")
-box(-12, 12, 7.8, 8, -10, 10, "ceil")
 
-# Outer walls, both storeys in one piece. Front hall opening in the west wall.
-wall("x", -10.1, -12.2, 12.2, 0, height=7.8)
-wall("x", 10.1, -12.2, 12.2, 0, height=7.8)
-wall("z", 12.1, -10, 10, 0, height=7.8)
-wall("z", -12.1, -10, 3.0, 0, height=7.8)
-wall("z", -12.1, 5.0, 10, 0, height=7.8)
-box(-12.2, -12.0, 3.8, 7.8, 3.0, 5.0, "wall")
+# name: (x0, z0, x1, z1). North is -z. Upper rooms sit at y=4.
+GROUND = {
+    "hall": (-18, 2, -8, 4), "coat": (-8, 0, -4, 6), "dining": (-10, -8, -2, 0),
+    "kitchen": (-2, -6, 4, 0), "pantry": (4, -6, 6, 0), "study": (6, -8, 12, -2),
+    "living": (-4, 0, 6, 10), "back": (6, -2, 8, 8), "present": (8, -2, 14, 4),
+    "bath": (8, 4, 12, 8), "laundry": (-10, 6, -4, 10),
+}
+UPPER = {
+    "parents": (-10, -8, -2, 0), "ubath": (-2, -6, 2, 0), "boxroom": (2, -6, 6, 0),
+    "yours": (6, -8, 12, -2), "gallery": (-6, 0, 6, 2), "uphall": (6, -2, 8, 10),
+    "landing": (5, 8, 8, 10), "playroom": (8, -2, 14, 4),
+}
 
-# Front hall: identical all along, so the stretch trick is invisible
-box(-20.2, -12, -0.2, 0, 2.8, 5.2, "floor")
-box(-20.2, -12, 3.8, 4, 2.8, 5.2, "ceil")
-wall("x", 2.9, -20.2, -12.2, 0)
-wall("x", 5.1, -20.2, -12.2, 0)
-wall("z", -20.1, 3.0, 5.0, 0, gaps=(3.4,))
+# Doorways: (axis the wall runs along, wall position, centre of the opening)
+GROUND_DOORS = [
+    ("z", -18, 3), ("z", -8, 3), ("x", 0, -6), ("z", -4, 3), ("x", 6, -6), ("z", -4, 7),
+    ("z", -2, -3), ("x", 0, 1), ("z", 4, -3), ("z", 6, -4), ("x", -2, 7), ("z", 6, 3),
+    ("z", 8, 1), ("z", 8, 6),
+]
+UPPER_DOORS = [
+    ("x", 0, -4), ("x", 0, 0), ("x", 0, 4), ("z", -2, -3), ("z", 2, -3), ("z", 6, 1),
+    ("x", -2, 7), ("z", 8, 1),
+]
+# Stretches with no wall: railings, and the way off the stairs.
+UPPER_OPEN = [("x", 2, -4, 6), ("z", 6, 2, 10), ("x", 8, 5, 8), ("z", 5, 8, 10), ("z", 6, 8, 10)]
 
-# Ground floor: dining | kitchen | study, then living | present and bathroom
-wall("x", -2, -12, 12, 0, gaps=(-8.6, -0.6, 7.4))
-wall("z", -4, -10, -2.1, 0, gaps=(-6.6,))
-wall("z", 4, -10, -2.1, 0, gaps=(-6.6,))
-wall("z", 4, -1.9, 10, 0, gaps=(1.4, 6.4))
-wall("x", 6, 4.1, 12, 0)
 
-# Upper floor: parents' room | bathroom | child's room, playroom, landing
-wall("x", -2, -12, 12, 4, gaps=(-8.6, -0.6, 5.4))
-wall("z", -4, -10, -2.1, 4)
-wall("z", 4, -10, -2.1, 4)
-wall("z", 8, -1.9, 6, 4, gaps=(1.4,))
-wall("x", 6, 8, 12, 4)
+def subtract(spans, a, b):
+    result = []
+    for s, e in spans:
+        if b <= s or a >= e:
+            result.append((s, e))
+            continue
+        if a > s:
+            result.append((s, a))
+        if b < e:
+            result.append((b, e))
+    return result
 
-door("Door_1", "z", -20.1, 3.4, 0, locked=True)
-door("Door_2", "x", -2, -8.6, 0)
-door("Door_3", "x", -2, -0.6, 0)
-door("Door_4", "x", -2, 7.4, 0)
-door("Door_5", "z", -4, -6.6, 0)
-door("Door_6", "z", 4, -6.6, 0)
-door("Door_7", "z", 4, 1.4, 0)
-door("Door_8", "z", 4, 6.4, 0)
-door("Door_9", "x", -2, -8.6, 4)
-door("Door_10", "x", -2, -0.6, 4)
-door("Door_11", "x", -2, 5.4, 4)
-door("Door_12", "z", 8, 1.4, 4)
 
-# Stairs: a ramp climbing from x=-4 (ground) to x=4 (upper floor)
+def merge(spans):
+    result = []
+    for s, e in sorted(spans):
+        if result and s <= result[-1][1]:
+            result[-1] = (result[-1][0], max(result[-1][1], e))
+        else:
+            result.append((s, e))
+    return result
+
+
+def walls(rects, y, gaps, opened=(), extra=()):
+    lines = {}
+    for x0, z0, x1, z1 in rects:
+        lines.setdefault(("x", z0), []).append((x0, x1))
+        lines.setdefault(("x", z1), []).append((x0, x1))
+        lines.setdefault(("z", x0), []).append((z0, z1))
+        lines.setdefault(("z", x1), []).append((z0, z1))
+    for axis, at, a, b in extra:
+        lines.setdefault((axis, at), []).append((a, b))
+    for (axis, at), spans in lines.items():
+        spans = merge(spans)
+        for o_axis, o_at, a, b in opened:
+            if (o_axis, o_at) == (axis, at):
+                spans = subtract(spans, a, b)
+
+        def piece(s, e, y0, y1):
+            if axis == "x":
+                box(s, e, y0, y1, at - 0.1, at + 0.1, "wall")
+            else:
+                box(at - 0.1, at + 0.1, y0, y1, s, e, "wall")
+
+        for d_axis, d_at, centre in gaps:
+            if (d_axis, d_at) != (axis, at):
+                continue
+            if any(s <= centre - 0.6 and centre + 0.6 <= e for s, e in spans):
+                spans = subtract(spans, centre - 0.6, centre + 0.6)
+                piece(centre - 0.6, centre + 0.6, y + 2.4, y + 3.8)  # lintel
+        for s, e in spans:
+            piece(s, e, y, y + 3.8)
+
+
+def floor(x0, z0, x1, z1, y, mat="floor"):
+    box(x0, x1, y - 0.2, y, z0, z1, mat)
+
+
+for x0, z0, x1, z1 in GROUND.values():
+    floor(x0, z0, x1, z1, 0)
+for x0, z0, x1, z1 in UPPER.values():
+    floor(x0, z0, x1, z1, 4)
+    floor(x0, z0, x1, z1, 8, "ceil")
+floor(-4, 2, 6, 8, 8, "ceil")   # over the double-height living room
+floor(-4, 8, 5, 10, 8, "ceil")
+# Ground ceilings where nothing is upstairs
+for x0, z0, x1, z1 in [(-18, 2, -8, 4), (-8, 0, -6, 6), (-6, 2, -4, 6), (-10, 6, -4, 10), (8, 4, 12, 8)]:
+    floor(x0, z0, x1, z1, 4, "ceil")
+
+walls(GROUND.values(), 0, GROUND_DOORS)
+# The living room is two storeys, so its far sides need upper walls too.
+walls(UPPER.values(), 4, UPPER_DOORS, UPPER_OPEN, extra=[("z", -4, 2, 10), ("x", 10, -4, 5)])
+
+for number, (axis, at, centre) in enumerate(GROUND_DOORS):
+    door("Door_%d" % (number + 1), axis, at, centre - 0.6, 0, locked=number == 0)
+for number, (axis, at, centre) in enumerate(UPPER_DOORS):
+    door("Door_%d" % (len(GROUND_DOORS) + number + 1), axis, at, centre - 0.6, 4)
+
+# Stairs: 8 m long, climbing from x=-3 (ground) to x=5 (landing)
 angle = math.atan2(4, 8)
 c, s = math.cos(angle), math.sin(angle)
 tilt = f"{c:.5f}, {-s:.5f}, 0, {s:.5f}, {c:.5f}, 0, 0, 0, 1"
 length = round(math.hypot(8, 4), 3)
-solid((length, 0.2, 2.0), (0.1 * s, 2 - 0.1 * c, 9.0), "floor", tilt)
-solid((length, 1.0, 0.1), (-0.5 * s, 2 + 0.5 * c, 8.0), "rail", tilt)  # guard on the open side
+solid((length, 0.2, 2.0), (1 + 0.1 * s, 2 - 0.1 * c, 9.0), "floor", tilt)
+# Guard on the open side. It starts above the bottom step, so there is room to turn on.
+solid((round(math.hypot(7, 3.5), 3), 1.0, 0.1), (1.5 - 0.5 * s, 2.25 + 0.5 * c, 8.0), "rail", tilt)
 
 # Railings upstairs
-box(-12, 4, 4, 5, -0.05, 0.05, "rail")
-box(3.95, 4.05, 4, 5, 0, 8, "rail")
+box(-4, 6, 4, 5, 1.95, 2.05, "rail")
+box(5.95, 6.05, 4, 5, 2, 8, "rail")
+box(5, 6, 4, 5, 7.95, 8.05, "rail")
 
-light("HallA", -14, 3.2, 4, 5.0)
-light("HallB", -18, 3.2, 4, 5.0)
-light("Dining", -8, 3.2, -6)
-light("Kitchen", 0, 3.2, -6)
-light("Study", 8, 3.2, -6)
-light("LivingWest", -7, 3.4, 3, 11.0)
-light("LivingEast", 0, 3.4, 3, 11.0)
-light("Present", 8, 3.2, 2)
-light("Bath", 8, 3.2, 8, 7.0)
-light("Parents", -8, 7.0, -6)
-light("UpperBath", 0, 7.0, -6)
-light("Child", 8, 7.0, -6)
-light("Gallery", -6, 7.0, -1, 8.0)
-light("Playroom", 10, 7.0, 2, 7.0)
-light("Landing", 6, 7.0, 4, 11.0)
+# Block furniture: (x0, x1, y0, y1, z0, z1, colour). Tall pieces also break his line of sight.
+FURNITURE = [
+    (10.4, 11.9, 4, 4.5, -5.2, -3.2, "cloth"),    # your bed
+    (-9.9, -7.9, 4, 4.55, -5.2, -2.6, "cloth"),   # parents' bed
+    (-4.4, -2.4, 4, 5.0, -7.9, -7.4, "wood"),     # parents' dresser
+    (-0.4, 2.8, 0, 0.9, -5.9, -5.3, "white"),     # kitchen counter
+    (10.6, 11.9, 0, 0.8, -5.8, -4.2, "wood"),     # study desk
+    (6.1, 6.6, 0, 2.2, -7.9, -6.0, "wood"),       # study bookshelf
+    (-1.2, -0.2, 0, 0.8, 2.4, 3.4, "cloth"),      # armchair
+    (4.3, 5.4, 0, 2.6, 5.6, 6.6, "green"),        # Christmas tree
+    (-7.9, -7.4, 0, 1.8, 0.4, 1.6, "wood"),       # coat rack
+    (-7.8, -6.2, 0, 0.9, 9.2, 9.9, "white"),      # washer and dryer
+    (9.4, 10.6, 0, 0.8, 2.8, 3.9, "wood"),        # wrapping table
+    (8.2, 8.8, 0, 0.9, 4.2, 5.0, "white"),        # sink
+    (2.2, 3.0, 4, 5.4, -1.8, -0.9, "card"),       # stacked boxes
+    (3.8, 4.4, 4, 4.7, -5.8, -5.0, "card"),
+    (9.6, 10.8, 4, 4.6, -1.9, -1.2, "cloth"),     # toy chest
+]
+for x0, x1, y0, y1, z0, z1, mat in FURNITURE:
+    box(x0, x1, y0, y1, z0, z1, mat)
+
+for name, x, z, rng in [("HallA", -15, 3, 5), ("HallB", -11, 3, 5), ("Coat", -6, 3, 6),
+        ("Dining", -6, -4, 9), ("Kitchen", 1, -3, 8), ("Pantry", 5, -3, 4), ("Study", 9, -5, 8),
+        ("LivingA", -1, 4, 11), ("LivingB", 4, 6, 9), ("Back", 7, 3, 7), ("Present", 11, 1, 8),
+        ("Bath", 10, 6, 6), ("Laundry", -7, 8, 7)]:
+    light(name, x, 3.3, z, rng)
+for name, x, z, rng in [("Parents", -6, -4, 9), ("UpperBath", 0, -3, 6), ("BoxRoom", 4, -3, 6),
+        ("Yours", 9, -5, 8), ("Gallery", 0, 1, 10), ("UpHall", 7, 3, 9), ("Playroom", 11, 1, 8)]:
+    light(name, x, 7.0, z, rng)
 
 out = ['[gd_scene format=3]\n', '[ext_resource type="Script" path="res://scripts/world/door.gd" id="door"]\n']
 for name, color in COLORS.items():
@@ -152,5 +212,5 @@ out.append('[node name="Doors" type="Node3D" parent="."]\n')
 out += doors
 out.append('[node name="Lights" type="Node3D" parent="."]\n')
 out += lights
-out.append(f'[node name="PlayerStart" type="Marker3D" parent="."]\n{xform((-8, 0, 2))}\n')
+out.append(f'[node name="PlayerStart" type="Marker3D" parent="."]\n{xform((9.8, 4, -4.5))}\n')
 open("scenes/house.tscn", "w").write("\n".join(out))
