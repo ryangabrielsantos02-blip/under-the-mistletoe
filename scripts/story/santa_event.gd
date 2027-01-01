@@ -102,7 +102,7 @@ func _visit() -> void:
 		return
 	_visiting = true
 	_player.frozen = true
-	_player.global_position = Vector3(-14.6, 0.0, 4.0)
+	_player.global_position = Vector3(-18.6, 0.0, 4.0)
 	_player.rotation.y = PI / 2.0  # face the front door
 	_santa.show()
 	_front_door.open_to(-95.0, 1.2)
@@ -150,7 +150,7 @@ func _build_answer_door() -> void:
 	_answer = Interactable.new()
 	_answer.name = "AnswerDoor"
 	_answer.prompt_text = "Answer the door"
-	_answer.position = Vector3(-15.85, 1.2, 4.0)
+	_answer.position = Vector3(-19.85, 1.2, 4.0)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.1, 2.4, 1.3)
@@ -170,7 +170,7 @@ func _build_santa() -> void:
 		_santa.add_child(_part(Vector3(0.45, 0.45, 0.45), 1.65, Color(0.7, 0.55, 0.45)))
 		_santa.add_child(_part(Vector3(0.5, 0.3, 0.5), 2.0, Color(0.55, 0.05, 0.05)))
 	add_child(_santa)
-	_santa.position = Vector3(-17.0, 0.0, 4.0)
+	_santa.position = Vector3(-21.0, 0.0, 4.0)
 	_santa.rotation.y = PI / 2.0
 	var porch_light := OmniLight3D.new()
 	porch_light.position = Vector3(0.0, 2.2, 0.8)

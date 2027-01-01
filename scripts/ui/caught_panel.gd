@@ -5,6 +5,7 @@ var _button: Button = Button.new()
 
 
 func _ready() -> void:
+	add_to_group("end_screen")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	color = Color(0, 0, 0, 0.92)
 	var column := VBoxContainer.new()

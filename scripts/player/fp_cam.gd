@@ -12,10 +12,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Temporary until the pause menu exists: Esc frees the mouse, click takes it back.
-	if event.is_action_pressed("pause"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		return
+	# Click takes the mouse back if the window lost it.
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

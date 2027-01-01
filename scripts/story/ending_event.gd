@@ -1,7 +1,7 @@
 extends Node3D
 ## Holding up the snow globe at the front door ends the night.
 
-const DOOR_POSITION := Vector3(-16.0, 0.0, 4.0)
+const DOOR_POSITION := Vector3(-20.0, 0.0, 4.0)
 
 @export var use_range: float = 9.0
 @export var door_range: float = 5.0
@@ -158,9 +158,9 @@ func _headlights() -> void:
 	lights.light_color = Color(1.0, 0.97, 0.85)
 	lights.light_energy = 3.0
 	lights.omni_range = 10.0
-	lights.position = Vector3(-26.0, 1.0, 4.0)
+	lights.position = Vector3(-30.0, 1.0, 4.0)
 	add_child(lights)
-	create_tween().tween_property(lights, "position:x", -18.0, 2.5)
+	create_tween().tween_property(lights, "position:x", -22.0, 2.5)
 
 
 func _add_mesh(mesh: PrimitiveMesh, pos: Vector3, color: Color) -> void:
@@ -192,6 +192,7 @@ func _build_screen() -> void:
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_flash)
 	_panel = ColorRect.new()
+	_panel.add_to_group("end_screen")
 	_panel.color = Color(0, 0, 0, 0.9)
 	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_panel.hide()

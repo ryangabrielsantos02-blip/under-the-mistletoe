@@ -4,7 +4,7 @@ extends Node3D
 
 @export var step_interval: float = 1.4
 @export var start_grace: float = 6.0
-@export var steps_per_minute: int = 2  # unseen moves for each clock minute
+@export var steps_per_minute: int = 3  # unseen moves for each clock minute
 @export var lunge_range: float = 4.5
 @export var lunge_delay: float = 1.2
 @export var catch_range: float = 1.3
@@ -27,7 +27,7 @@ extends Node3D
 @export var lunge_sound: AudioStream
 @export var chase_music: AudioStream  # set it to loop in the Import tab
 
-var _node: String = "bed_a"
+var _node: String = "bed_p"
 var _step_wait: float = 0.0
 var _door_wait: float = 0.0
 var _lunge_wait: float = 0.0

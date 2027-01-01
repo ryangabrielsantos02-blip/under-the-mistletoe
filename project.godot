@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Under the Mistletoe"
-run/main_scene="uid://bs28f8k7ae7ki"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://icon.svg"
 

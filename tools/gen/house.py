@@ -59,68 +59,82 @@ def light(name, x, y, z, rng=9.0):
     lights.append(f'[node name="{name}" type="OmniLight3D" parent="Lights"]\n{xform((x, y, z))}\nlight_color = Color(1, 0.82, 0.6, 1)\nlight_energy = 0.9\nomni_range = {rng}\n')
 
 
+# The house is 24 x 20 m on a 4 m grid (x -12..12, z -10..10).
 # Floors, upper floor (open above the living room), roof
-box(-8, 8, -0.2, 0, -6, 6, "floor")
-box(-8, 8, 3.8, 4, -6, 0, "floor")
-box(4, 8, 3.8, 4, 0, 6, "floor")
-box(-8, 8, 7.8, 8, -6, 6, "ceil")
+box(-12, 12, -0.2, 0, -10, 10, "floor")
+box(-12, 12, 3.8, 4, -10, 0, "floor")
+box(4, 12, 3.8, 4, 0, 10, "floor")
+box(-12, 12, 7.8, 8, -10, 10, "ceil")
 
-# Outer walls, both storeys in one piece. Front door gap in the west wall.
-wall("x", -6.1, -8.2, 8.2, 0, height=7.8)
-wall("x", 6.1, -8.2, 8.2, 0, height=7.8)
-wall("z", 8.1, -6, 6, 0, height=7.8)
-wall("z", -8.1, -6, 3.0, 0, height=7.8)
-wall("z", -8.1, 5.0, 6, 0, height=7.8)
-box(-8.2, -8.0, 3.8, 7.8, 3.0, 5.0, "wall")
+# Outer walls, both storeys in one piece. Front hall opening in the west wall.
+wall("x", -10.1, -12.2, 12.2, 0, height=7.8)
+wall("x", 10.1, -12.2, 12.2, 0, height=7.8)
+wall("z", 12.1, -10, 10, 0, height=7.8)
+wall("z", -12.1, -10, 3.0, 0, height=7.8)
+wall("z", -12.1, 5.0, 10, 0, height=7.8)
+box(-12.2, -12.0, 3.8, 7.8, 3.0, 5.0, "wall")
 
 # Front hall: identical all along, so the stretch trick is invisible
-box(-16.2, -8, -0.2, 0, 2.8, 5.2, "floor")
-box(-16.2, -8, 3.8, 4, 2.8, 5.2, "ceil")
-wall("x", 2.9, -16.2, -8.2, 0)
-wall("x", 5.1, -16.2, -8.2, 0)
-wall("z", -16.1, 3.0, 5.0, 0, gaps=(3.4,))
+box(-20.2, -12, -0.2, 0, 2.8, 5.2, "floor")
+box(-20.2, -12, 3.8, 4, 2.8, 5.2, "ceil")
+wall("x", 2.9, -20.2, -12.2, 0)
+wall("x", 5.1, -20.2, -12.2, 0)
+wall("z", -20.1, 3.0, 5.0, 0, gaps=(3.4,))
 
-# Ground floor rooms
-wall("x", -2, -8, 8, 0, gaps=(-3.0, 5.4))   # kitchen | living, present
-wall("z", 4, -1.9, 6, 0, gaps=(-0.6, 2.4))  # living | present, bathroom
-wall("x", 2, 4.1, 8, 0)                     # present | bathroom
+# Ground floor: dining | kitchen | study, then living | present and bathroom
+wall("x", -2, -12, 12, 0, gaps=(-8.6, -0.6, 7.4))
+wall("z", -4, -10, -2.1, 0, gaps=(-6.6,))
+wall("z", 4, -10, -2.1, 0, gaps=(-6.6,))
+wall("z", 4, -1.9, 10, 0, gaps=(1.4, 6.4))
+wall("x", 6, 4.1, 12, 0)
 
-# Upper floor rooms
-wall("x", -2, -8, 8, 4, gaps=(-5.6, -0.6, 4.4))
-wall("z", -2, -6, -2.1, 4)
-wall("z", 2, -6, -2.1, 4)
+# Upper floor: parents' room | bathroom | child's room, playroom, landing
+wall("x", -2, -12, 12, 4, gaps=(-8.6, -0.6, 5.4))
+wall("z", -4, -10, -2.1, 4)
+wall("z", 4, -10, -2.1, 4)
+wall("z", 8, -1.9, 6, 4, gaps=(1.4,))
+wall("x", 6, 8, 12, 4)
 
-door("Door_1", "z", -16.1, 3.4, 0, locked=True)
-door("Door_2", "x", -2, -3.0, 0)
-door("Door_3", "x", -2, 5.4, 0)
-door("Door_4", "z", 4, -0.6, 0)
-door("Door_5", "z", 4, 2.4, 0)
-door("Door_6", "x", -2, -5.6, 4)
-door("Door_7", "x", -2, -0.6, 4)
-door("Door_8", "x", -2, 4.4, 4)
+door("Door_1", "z", -20.1, 3.4, 0, locked=True)
+door("Door_2", "x", -2, -8.6, 0)
+door("Door_3", "x", -2, -0.6, 0)
+door("Door_4", "x", -2, 7.4, 0)
+door("Door_5", "z", -4, -6.6, 0)
+door("Door_6", "z", 4, -6.6, 0)
+door("Door_7", "z", 4, 1.4, 0)
+door("Door_8", "z", 4, 6.4, 0)
+door("Door_9", "x", -2, -8.6, 4)
+door("Door_10", "x", -2, -0.6, 4)
+door("Door_11", "x", -2, 5.4, 4)
+door("Door_12", "z", 8, 1.4, 4)
 
 # Stairs: a ramp climbing from x=-4 (ground) to x=4 (upper floor)
 angle = math.atan2(4, 8)
 c, s = math.cos(angle), math.sin(angle)
 tilt = f"{c:.5f}, {-s:.5f}, 0, {s:.5f}, {c:.5f}, 0, 0, 0, 1"
 length = round(math.hypot(8, 4), 3)
-solid((length, 0.2, 2.0), (0.1 * s, 2 - 0.1 * c, 5.0), "floor", tilt)
-solid((length, 1.0, 0.1), (-0.5 * s, 2 + 0.5 * c, 4.0), "rail", tilt)  # guard on the open side
+solid((length, 0.2, 2.0), (0.1 * s, 2 - 0.1 * c, 9.0), "floor", tilt)
+solid((length, 1.0, 0.1), (-0.5 * s, 2 + 0.5 * c, 8.0), "rail", tilt)  # guard on the open side
 
 # Railings upstairs
-box(-8, 4, 4, 5, -0.05, 0.05, "rail")
-box(3.95, 4.05, 4, 5, 0, 4, "rail")
+box(-12, 4, 4, 5, -0.05, 0.05, "rail")
+box(3.95, 4.05, 4, 5, 0, 8, "rail")
 
-light("Kitchen", 0, 3.2, -4)
-light("HallA", -10, 3.2, 4, 5.0)
-light("HallB", -14, 3.2, 4, 5.0)
-light("Living", -2, 3.4, 2, 11.0)
-light("Present", 6, 3.2, 0, 6.0)
-light("Bath", 6, 3.2, 4, 6.0)
-light("BedroomA", -5, 7.0, -4)
-light("UpperBath", 0, 7.0, -4, 6.0)
-light("BedroomB", 5, 7.0, -4)
-light("Landing", 1, 7.0, 1, 11.0)
+light("HallA", -14, 3.2, 4, 5.0)
+light("HallB", -18, 3.2, 4, 5.0)
+light("Dining", -8, 3.2, -6)
+light("Kitchen", 0, 3.2, -6)
+light("Study", 8, 3.2, -6)
+light("LivingWest", -7, 3.4, 3, 11.0)
+light("LivingEast", 0, 3.4, 3, 11.0)
+light("Present", 8, 3.2, 2)
+light("Bath", 8, 3.2, 8, 7.0)
+light("Parents", -8, 7.0, -6)
+light("UpperBath", 0, 7.0, -6)
+light("Child", 8, 7.0, -6)
+light("Gallery", -6, 7.0, -1, 8.0)
+light("Playroom", 10, 7.0, 2, 7.0)
+light("Landing", 6, 7.0, 4, 11.0)
 
 out = ['[gd_scene format=3]\n', '[ext_resource type="Script" path="res://scripts/world/door.gd" id="door"]\n']
 for name, color in COLORS.items():
@@ -138,5 +152,5 @@ out.append('[node name="Doors" type="Node3D" parent="."]\n')
 out += doors
 out.append('[node name="Lights" type="Node3D" parent="."]\n')
 out += lights
-out.append(f'[node name="PlayerStart" type="Marker3D" parent="."]\n{xform((-5, 0, 2))}\n')
+out.append(f'[node name="PlayerStart" type="Marker3D" parent="."]\n{xform((-8, 0, 2))}\n')
 open("scenes/house.tscn", "w").write("\n".join(out))

@@ -2,7 +2,7 @@ extends Node
 ## Without the globe, the front door never gets closer: the child is quietly
 ## carried one hall light back. The hall looks the same all along, so it does not show.
 
-const TRIGGER_X: float = -13.0
+const TRIGGER_X: float = -17.0
 const STEP_BACK: float = 4.0
 
 @export var stretch_sound: AudioStream

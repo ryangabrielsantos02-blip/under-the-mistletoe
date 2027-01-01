@@ -3,57 +3,73 @@ extends Node3D
 ## Block shapes for now; the Christmas models replace them later.
 
 const CHORES: Array[Dictionary] = [
-	{"id": "table", "prompt": "Set the table", "pos": Vector3(2.0, 0.8, -4.0),
+	{"id": "table", "prompt": "Set the table", "pos": Vector3(-8.0, 0.8, -7.8),
 		"hit": Vector3(1.6, 0.2, 1.0)},
-	{"id": "cookies", "prompt": "Put out cookies", "pos": Vector3(0.0, 0.7, 0.5),
+	{"id": "cookies", "prompt": "Put out cookies", "pos": Vector3(-1.0, 0.7, 1.0),
 		"hit": Vector3(0.6, 0.2, 0.6)},
-	{"id": "mistletoe_1", "prompt": "Hang mistletoe", "pos": Vector3(-6.0, 2.1, 1.0),
+	{"id": "mistletoe_1", "prompt": "Hang mistletoe", "pos": Vector3(-9.0, 2.1, 6.0),
 		"hit": Vector3(0.5, 0.5, 0.5)},
-	{"id": "mistletoe_2", "prompt": "Hang mistletoe", "pos": Vector3(-2.0, 2.1, -4.0),
+	{"id": "mistletoe_2", "prompt": "Hang mistletoe", "pos": Vector3(1.5, 2.1, -8.0),
 		"hit": Vector3(0.5, 0.5, 0.5)},
-	{"id": "mistletoe_3", "prompt": "Hang mistletoe", "pos": Vector3(6.0, 6.1, 2.0),
+	{"id": "mistletoe_3", "prompt": "Hang mistletoe", "pos": Vector3(6.0, 6.1, 5.0),
 		"hit": Vector3(0.5, 0.5, 0.5)},
 ]
 
 ## offset = where the child's feet go while hidden, facing = which way they look.
 const HIDES: Array[Dictionary] = [
-	{"name": "Couch", "prompt": "Hide behind the couch", "pos": Vector3(1.8, 0.45, -1.3),
+	{"name": "Couch", "prompt": "Hide behind the couch", "pos": Vector3(2.4, 0.45, -1.3),
 		"size": Vector3(1.8, 0.9, 0.7), "offset": Vector3(0, -0.95, -0.35), "facing": PI,
 		"risk": 0.4, "color": Color(0.25, 0.3, 0.2)},
-	{"name": "Closet", "prompt": "Hide in the closet", "pos": Vector3(-7.4, 5.1, -5.4),
+	{"name": "Closet", "prompt": "Hide in the closet", "pos": Vector3(-11.4, 5.1, -9.4),
 		"size": Vector3(1.0, 2.2, 0.9), "offset": Vector3(0, -1.1, 0), "facing": -PI * 0.75,
 		"risk": 0.2, "color": Color(0.3, 0.18, 0.1)},
-	{"name": "Tub", "prompt": "Hide in the tub", "pos": Vector3(7.1, 0.3, 5.3),
+	{"name": "Wardrobe", "prompt": "Hide in the wardrobe", "pos": Vector3(4.6, 5.1, -9.4),
+		"size": Vector3(1.0, 2.2, 0.9), "offset": Vector3(0, -1.1, 0), "facing": -PI * 0.75,
+		"risk": 0.3, "color": Color(0.35, 0.22, 0.14)},
+	{"name": "Cupboard", "prompt": "Hide in the cupboard", "pos": Vector3(11.4, 1.1, -9.4),
+		"size": Vector3(1.0, 2.2, 0.9), "offset": Vector3(0, -1.1, 0), "facing": PI * 0.75,
+		"risk": 0.25, "color": Color(0.22, 0.13, 0.08)},
+	{"name": "Tub", "prompt": "Hide in the tub", "pos": Vector3(11.1, 0.3, 9.3),
 		"size": Vector3(1.5, 0.6, 0.9), "offset": Vector3(0, -0.6, 0), "facing": PI / 4.0,
 		"risk": 0.3, "color": Color(0.8, 0.82, 0.85)},
-	{"name": "UpstairsTub", "prompt": "Hide in the tub", "pos": Vector3(1.0, 4.3, -5.4),
+	{"name": "UpstairsTub", "prompt": "Hide in the tub", "pos": Vector3(1.0, 4.3, -9.4),
 		"size": Vector3(1.5, 0.6, 0.9), "offset": Vector3(0, -0.6, 0), "facing": PI,
 		"risk": 0.3, "color": Color(0.8, 0.82, 0.85)},
 ]
 
-## One per room. Each night three of them are red: the globe and two traps.
+## One possible spot per room. Each night six rooms get a present:
+## three are red (the globe and two traps), three hold a clue.
 const PRESENTS: Array[Dictionary] = [
-	{"room": "kitchen", "pos": Vector3(-7.2, 0.25, -5.2)},
-	{"room": "present", "pos": Vector3(7.2, 0.25, -1.2)},
-	{"room": "bathroom", "pos": Vector3(4.6, 0.25, 5.4)},
-	{"room": "bedroom_a", "pos": Vector3(-3.0, 4.25, -5.3)},
-	{"room": "upper_bath", "pos": Vector3(-1.3, 4.25, -5.3)},
-	{"room": "bedroom_b", "pos": Vector3(7.0, 4.25, -5.0)},
+	{"room": "dining", "pos": Vector3(-11.2, 0.25, -2.9)},
+	{"room": "kitchen", "pos": Vector3(-3.2, 0.25, -9.2)},
+	{"room": "study", "pos": Vector3(11.2, 0.25, -2.9)},
+	{"room": "present", "pos": Vector3(11.2, 0.25, 5.2)},
+	{"room": "bathroom", "pos": Vector3(4.8, 0.25, 9.2)},
+	{"room": "parents", "pos": Vector3(-4.8, 4.25, -9.2)},
+	{"room": "upper_bath", "pos": Vector3(-3.2, 4.25, -9.2)},
+	{"room": "child", "pos": Vector3(11.2, 4.25, -9.2)},
+	{"room": "playroom", "pos": Vector3(11.2, 4.25, 5.2)},
 ]
 
 const RIDDLES: Dictionary = {
-	"kitchen": ["Look where supper is made.", "It waits downstairs, where the plates live.",
+	"dining": ["Where the family sits to eat.", "Downstairs, west of the stove.",
 		"Near the table you set tonight."],
-	"present": ["Downstairs, where the morning sun comes in, past the living room.",
-		"A small room beside the kitchen, downstairs.", "Below the east bedroom."],
-	"bathroom": ["Where you wash, on the ground floor.", "Downstairs, water runs beside it.",
-		"The smallest room under the landing."],
-	"bedroom_a": ["Upstairs, where you could hide among the coats.",
-		"Sleep on it: the bedroom above the front of the house.", "Climb up, then go west to bed."],
+	"kitchen": ["Look where supper is made.", "Between the dining table and the study.",
+		"Downstairs, north, in the middle."],
+	"study": ["Downstairs, where Dad does his paperwork.", "East of the kitchen.",
+		"The far north-east corner, ground floor."],
+	"present": ["The room where the wrapping is done.", "Downstairs, east of the living room.",
+		"Below the playroom."],
+	"bathroom": ["Where you wash, on the ground floor.", "Downstairs, past the foot of the stairs, east.",
+		"Below the landing, water runs."],
+	"parents": ["Where Mom and Dad sleep.", "Upstairs, the far western room.",
+		"At the end of the gallery."],
 	"upper_bath": ["Upstairs, where the water runs.", "Between the two bedrooms.",
-		"Climb up and look beside the tub."],
-	"bedroom_b": ["Upstairs, the bedroom to the east.", "Climb up, then sleep where the sun rises.",
-		"The bed farthest from the front door."],
+		"Above the kitchen."],
+	"child": ["Where you should be sleeping.", "Upstairs, the north-east bedroom.",
+		"Above the study."],
+	"playroom": ["Where your toys are.", "Upstairs, east of the landing.",
+		"Above the wrapping room."],
 }
 
 
@@ -124,6 +140,7 @@ func _build(data: Dictionary) -> void:
 func _build_presents() -> void:
 	var order: Array = range(PRESENTS.size())
 	order.shuffle()
+	order.resize(6)
 	var globe_room: String = PRESENTS[order[0]]["room"]
 	var lines: Array = (RIDDLES[globe_room] as Array).duplicate()
 	lines.shuffle()
