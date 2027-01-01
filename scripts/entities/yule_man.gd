@@ -10,10 +10,18 @@ extends Node3D
 @export var catch_range: float = 1.3
 @export var door_delay: float = 2.0
 
+@export_group("Chase")
+@export var chase_speed: float = 2.6  # the child walks 3.0 and sprints 4.8
+@export var burst_interval: float = 0.09  # stop-motion: how often he visibly moves
+@export var chase_windup: float = 1.0  # frozen moment before he starts running
+@export var lose_time: float = 14.0  # seconds without seeing the child before he gives up
+@export var chase_catch_range: float = 0.9
+
 @export_group("Sounds")
 @export var step_sound: AudioStream
 @export var first_seen_sound: AudioStream
 @export var lunge_sound: AudioStream
+@export var chase_music: AudioStream  # set it to loop in the Import tab
 
 var _node: String = "bed_a"
 var _step_wait: float = 0.0
@@ -27,6 +35,19 @@ var _seen_once: bool = false
 var _hide_time: float = 0.0
 var _hide_checked: bool = false
 var _done: bool = false
+var _chasing: bool = false
+var _final: bool = false  # 8:59, he never gives up
+var _chase_time_left: float = 0.0  # 0 = no time limit
+var _lost_time: float = 0.0
+var _windup: float = 0.0
+var _burst_wait: float = 0.0
+var _true_position: Vector3  # where he really is between bursts
+var _waypoint: String = ""
+var _milestones: Array[int] = []
+var _pose: Vector3 = Vector3.ZERO
+var _base_rotation: Vector3
+var _base_position: Vector3
+var _music: AudioStreamPlayer = AudioStreamPlayer.new()
 var _audio: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
@@ -36,6 +57,13 @@ func _ready() -> void:
 	add_child(_audio)
 	if not has_node("Model"):
 		_build_placeholder()
+	var model := $Model as Node3D
+	_base_rotation = model.rotation
+	_base_position = model.position
+	add_child(_music)
+	Game.clock_changed.connect(_on_clock_changed)
+	Game.chase_requested.connect(start_chase)
+	Game.globe_found.connect(func() -> void: start_chase(0.0))
 	Game.stage_changed.connect(_on_stage_changed)
 	Game.noise_made.connect(_on_noise)
 	_set_active(false)
@@ -49,6 +77,7 @@ func _set_active(on: bool) -> void:
 	visible = on
 	set_physics_process(on)
 	if not on:
+		_end_chase()
 		return
 	# Start at the spot farthest from the child.
 	var best: float = -1.0
@@ -70,6 +99,9 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _done:
+		return
+	if _chasing:
+		_chase(delta)
 		return
 	_noise_time -= delta
 	var distance: float = global_position.distance_to(_player.global_position)
@@ -207,7 +239,8 @@ func _first_sight() -> void:
 	_play(first_seen_sound)
 	# A different wrong pose each night.
 	var poses: Array[Vector3] = [Vector3(0.3, 0, 0), Vector3(0, 0.6, 0.12), Vector3(0, 0, 0.35)]
-	($Model as Node3D).rotation += poses[Game.loop % poses.size()]
+	_pose = poses[Game.loop % poses.size()]
+	_reset_model()
 	if not Game.past_answers.is_empty():
 		var lines: Dictionary = {
 			"yes": "All alone again.",
@@ -215,6 +248,130 @@ func _first_sight() -> void:
 			"silent": "Still so quiet.",
 		}
 		get_tree().call_group("dialogue", "say", "Yule Man", lines[Game.past_answers.back()], 3.0)
+
+
+func _on_clock_changed(minutes: int) -> void:
+	for milestone: int in [20 * 60 + 45, 20 * 60 + 55, 20 * 60 + 59]:
+		if minutes >= milestone and not milestone in _milestones:
+			_milestones.append(milestone)
+			if milestone == 20 * 60 + 59:
+				_final = true
+			# Deferred: the clock ticks from inside his own step.
+			start_chase.call_deferred(0.0)
+
+
+## seconds = 0 means until the child hides or he loses them.
+func start_chase(seconds: float) -> void:
+	if Game.stage != Game.Stage.SEARCH or _done:
+		return
+	_chase_time_left = seconds
+	_lost_time = 0.0
+	if _chasing:
+		return
+	_chasing = true
+	_windup = chase_windup
+	_burst_wait = 0.0
+	_true_position = global_position
+	_waypoint = _nearest_node(global_position)
+	_face_player()
+	_play(first_seen_sound)
+	if chase_music != null:
+		_music.stream = chase_music
+		_music.play()
+	Game.chase_changed.emit(true)
+
+
+func _end_chase() -> void:
+	if not _chasing:
+		return
+	_chasing = false
+	_music.stop()
+	_node = _nearest_node(_true_position)
+	global_position = _true_position
+	_step_wait = step_interval * 2.0
+	_seen_close = false
+	_lunge_wait = 0.0
+	_reset_model()
+	Game.chase_changed.emit(false)
+
+
+func _chase(delta: float) -> void:
+	if not _seen_once and _is_seen():
+		_first_sight()
+	if _windup > 0.0:
+		_windup -= delta
+		return
+
+	var target: Vector3 = _player.global_position
+	var same_floor: bool = absf(_true_position.y - target.y) < 0.5
+	var sees_child: bool = not _player.is_hidden and _clear_line(_true_position, target)
+
+	if not _final:
+		_lost_time = 0.0 if sees_child else _lost_time + delta
+		var timed_out: bool = false
+		if _chase_time_left > 0.0:
+			_chase_time_left -= delta
+			timed_out = _chase_time_left <= 0.0
+		if _player.is_hidden or _lost_time >= lose_time or timed_out:
+			_end_chase()
+			return
+
+	var reach: float = _true_position.distance_to(target)
+	if reach <= chase_catch_range or (_final and _player.is_hidden and reach <= catch_range):
+		_catch()
+		return
+
+	var goal: Vector3 = target
+	if not (same_floor and (sees_child or (_final and reach < 2.0))):
+		goal = HouseGraph.NODES[_waypoint]
+		if _true_position.distance_to(goal) < 0.05:
+			var wanted: String = _nearest_node(target)
+			if _waypoint == wanted:
+				goal = target
+			else:
+				_waypoint = HouseGraph.next_hop(_waypoint, wanted)
+				goal = HouseGraph.NODES[_waypoint]
+	else:
+		_waypoint = _nearest_node(_true_position)
+
+	var ahead: Vector3 = _true_position.move_toward(goal, 0.8)
+	var door: Door = _closed_door_between(_true_position, ahead)
+	if door != null and not door.is_locked:
+		_door_wait += delta
+		if _door_wait >= door_delay:
+			door.shove_open(_true_position)
+			_door_wait = 0.0
+	else:
+		_true_position = _true_position.move_toward(goal, chase_speed * delta)
+
+	_burst_wait -= delta
+	if _burst_wait <= 0.0:
+		_burst_wait = burst_interval
+		_burst(goal)
+
+
+## One stop-motion frame: jump to the real position in a new crooked pose.
+func _burst(goal: Vector3) -> void:
+	global_position = _true_position
+	var to: Vector3 = goal - global_position
+	if Vector2(to.x, to.z).length() > 0.05:
+		rotation.y = atan2(to.x, to.z)
+	var model := $Model as Node3D
+	model.rotation = _base_rotation + _pose + Vector3(0.25, 0.0, randf_range(-0.18, 0.18))
+	model.position = _base_position + Vector3(0.0, randf_range(0.0, 0.08), 0.0)
+
+
+func _reset_model() -> void:
+	var model := $Model as Node3D
+	model.rotation = _base_rotation + _pose
+	model.position = _base_position
+
+
+## Debug builds: T starts a chase during the search.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if OS.is_debug_build() and key != null and key.pressed and not key.echo and key.keycode == KEY_T:
+		start_chase(0.0)
 
 
 func _check_hide_spot(delta: float, distance: float) -> void:
@@ -240,6 +397,7 @@ func _catch() -> void:
 	if _done:
 		return
 	_done = true
+	_music.stop()
 	_player.frozen = true
 	Game.player_caught()
 
