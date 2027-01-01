@@ -102,7 +102,7 @@ func _visit() -> void:
 		return
 	_visiting = true
 	_player.frozen = true
-	_player.global_position = Vector3(-6.6, 0.0, 4.0)
+	_player.global_position = Vector3(-14.6, 0.0, 4.0)
 	_player.rotation.y = PI / 2.0  # face the front door
 	_santa.show()
 	_front_door.open_to(-95.0, 1.2)
@@ -124,12 +124,21 @@ func _visit() -> void:
 		["Nine o'clock.", "Any minute now.", "(Say nothing)"])
 	await _dialogue.choose(STRANGER, "Have you been good?",
 		["Yes.", "I think so.", "(Say nothing)"])
-	await _dialogue.say(STRANGER, "...Mistletoe. Keep it close.", 3.5)
+	var secret: bool = Game.earned_secret()
+	if secret:
+		await _dialogue.say(STRANGER, "You told me the truth. Every night.", 3.5)
+		await _dialogue.say(STRANGER, "And you kept every sprig. Merry Christmas.", 3.5)
+	else:
+		await _dialogue.say(STRANGER, "...Mistletoe. Keep it close.", 3.5)
 
 	_play(door_close_sound)
 	_front_door.close_and_lock(1.0)
 	await get_tree().create_timer(1.2, false).timeout
 	_santa.hide()
+	if secret:
+		Game.secret_ending = true
+		Game.set_stage(Game.Stage.ENDING)
+		return
 	_player.frozen = false
 	await get_tree().create_timer(3.0, false).timeout
 	_visiting = false
@@ -141,7 +150,7 @@ func _build_answer_door() -> void:
 	_answer = Interactable.new()
 	_answer.name = "AnswerDoor"
 	_answer.prompt_text = "Answer the door"
-	_answer.position = Vector3(-7.85, 1.2, 4.0)
+	_answer.position = Vector3(-15.85, 1.2, 4.0)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(0.1, 2.4, 1.3)
@@ -161,7 +170,7 @@ func _build_santa() -> void:
 		_santa.add_child(_part(Vector3(0.45, 0.45, 0.45), 1.65, Color(0.7, 0.55, 0.45)))
 		_santa.add_child(_part(Vector3(0.5, 0.3, 0.5), 2.0, Color(0.55, 0.05, 0.05)))
 	add_child(_santa)
-	_santa.position = Vector3(-9.0, 0.0, 4.0)
+	_santa.position = Vector3(-17.0, 0.0, 4.0)
 	_santa.rotation.y = PI / 2.0
 	var porch_light := OmniLight3D.new()
 	porch_light.position = Vector3(0.0, 2.2, 0.8)

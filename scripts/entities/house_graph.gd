@@ -11,6 +11,8 @@ const NODES: Dictionary = {
 	"l_mid": Vector3(-1, 0, 2), "l_east": Vector3(3, 0, 0), "l_bath": Vector3(3, 0, 3),
 	# Present room and bathroom
 	"p_door": Vector3(6, 0, -1), "p_mid": Vector3(5, 0, 0), "bath": Vector3(5, 0, 3),
+	# Front hall
+	"h_mouth": Vector3(-7, 0, 4), "h_mid": Vector3(-12, 0, 4), "h_end": Vector3(-15, 0, 4),
 	# Stairs
 	"s_start": Vector3(-5, 0, 5), "s_bottom": Vector3(-4, 0, 5),
 	"s_top": Vector3(4, 4, 5), "s_end": Vector3(5, 4, 5),
@@ -26,6 +28,7 @@ const EDGES: Array = [
 	["l_door", "l_west"], ["l_door", "l_mid"], ["l_west", "l_mid"],
 	["l_mid", "l_east"], ["l_mid", "l_bath"], ["l_east", "l_bath"],
 	["l_east", "p_mid"], ["p_mid", "p_door"], ["l_bath", "bath"],
+	["l_west", "h_mouth"], ["h_mouth", "h_mid"], ["h_mid", "h_end"],
 	["l_west", "s_start"], ["s_start", "s_bottom"], ["s_bottom", "s_top"],
 	["s_top", "s_end"], ["s_end", "u_land"],
 	["u_land", "u_east"], ["u_east", "u_mid"], ["u_mid", "u_west"],

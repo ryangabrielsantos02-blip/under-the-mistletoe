@@ -69,6 +69,16 @@ func _ready() -> void:
 		_build(data)
 
 
+## Debug builds: M hangs every sprig, for testing safe spots after a stage jump.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if OS.is_debug_build() and key != null and key.pressed and not key.echo and key.keycode == KEY_M:
+		for child in get_children():
+			var chore := child as Chore
+			if chore != null and chore.task_id.begins_with("mistletoe"):
+				chore.result.show()
+
+
 func _build(data: Dictionary) -> void:
 	var id: String = data["id"]
 	var pos: Vector3 = data["pos"]
@@ -107,6 +117,7 @@ func _build(data: Dictionary) -> void:
 		chore.add_child(_mesh(Vector3(0.02, top, 0.02), Vector3(0, top / 2.0, 0), Color(0.7, 0.1, 0.1)))
 		result.add_child(_mesh(Vector3(0.3, 0.2, 0.3), Vector3.ZERO, Color(0.15, 0.55, 0.2)))
 		result.add_child(_mesh(Vector3(0.08, 0.08, 0.08), Vector3(0, -0.14, 0), Color.WHITE))
+		result.add_child(MistletoeSpot.new())
 	add_child(chore)
 
 

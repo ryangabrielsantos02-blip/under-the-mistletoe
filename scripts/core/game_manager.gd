@@ -31,10 +31,12 @@ var done_tasks: Array[String] = []
 var santa_answer: String = "silent"      # "yes", "no" or "silent"
 var has_mistletoe: bool = false          # true once the snow globe is held
 var globe_hint: String = ""
+var secret_ending: bool = false
 
 # Kept between loops, cleared only by new_run().
 var loop: int = 0
 var past_answers: Array[String] = []
+var sprig_burned: bool = false
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -112,6 +114,12 @@ func make_noise(position: Vector3, radius: float) -> void:
 	noise_made.emit(position, radius)
 
 
+## Third night or later, honest (home alone) every night, and no sprig ever used up.
+func earned_secret() -> bool:
+	return loop >= 2 and santa_answer == "yes" and not sprig_burned \
+		and past_answers.all(func(answer: String) -> bool: return answer == "yes")
+
+
 ## Call when the Yule Man catches the child.
 func player_caught() -> void:
 	loop += 1
@@ -130,6 +138,7 @@ func try_again() -> void:
 func new_run() -> void:
 	loop = 0
 	past_answers.clear()
+	sprig_burned = false
 	_reset_night()
 	get_tree().paused = false
 
@@ -142,3 +151,4 @@ func _reset_night() -> void:
 	santa_answer = "silent"
 	has_mistletoe = false
 	globe_hint = ""
+	secret_ending = false

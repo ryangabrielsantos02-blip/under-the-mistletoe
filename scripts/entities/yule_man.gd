@@ -10,6 +10,10 @@ extends Node3D
 @export var catch_range: float = 1.3
 @export var door_delay: float = 2.0
 
+@export_group("Mistletoe")
+@export var circle_time: float = 6.0  # how long he tests a sprig before it burns out
+@export var circle_radius: float = 2.0
+
 @export_group("Chase")
 @export var chase_speed: float = 2.6  # the child walks 3.0 and sprints 4.8
 @export var burst_interval: float = 0.09  # stop-motion: how often he visibly moves
@@ -35,6 +39,7 @@ var _seen_once: bool = false
 var _hide_time: float = 0.0
 var _hide_checked: bool = false
 var _done: bool = false
+var _circle_angle: float = 0.0
 var _steps: int = 0
 var _chasing: bool = false
 var _final: bool = false  # 8:59, he never gives up
@@ -101,6 +106,10 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 func _physics_process(delta: float) -> void:
 	if _done:
 		return
+	var sprig: MistletoeSpot = _protecting_sprig()
+	if sprig != null:
+		_circle(delta, sprig)
+		return
 	if _chasing:
 		_chase(delta)
 		return
@@ -138,6 +147,55 @@ func _physics_process(delta: float) -> void:
 	_step_wait -= delta
 	if _step_wait <= 0.0:
 		_step(delta)
+
+
+## The sprig the child is standing under, once he is close enough to react to it.
+func _protecting_sprig() -> MistletoeSpot:
+	if _player.is_hidden:
+		return null
+	for node in get_tree().get_nodes_in_group("sprigs"):
+		var sprig := node as MistletoeSpot
+		if not sprig.protects(_player.global_position):
+			continue
+		var centre: Vector3 = sprig.floor_position()
+		var from: Vector3 = _true_position if _chasing else global_position
+		if absf(from.y - centre.y) < 1.5 and from.distance_to(centre) <= lunge_range \
+				and _clear_line(from, centre):
+			return sprig
+	return null
+
+
+## He cannot come under it. He paces round it until it burns out.
+func _circle(delta: float, sprig: MistletoeSpot) -> void:
+	var centre: Vector3 = sprig.floor_position()
+	var from: Vector3 = _true_position if _chasing else global_position
+	if sprig.tested == 0.0:
+		_circle_angle = atan2(from.z - centre.z, from.x - centre.x)
+		_burst_wait = 0.0
+	sprig.tested += delta
+	_seen_close = false
+	_lunge_wait = 0.0
+	if not _seen_once and _is_seen():
+		_first_sight()
+
+	_burst_wait -= delta
+	if _burst_wait <= 0.0:
+		_burst_wait = burst_interval
+		var angle: float = _circle_angle + sprig.tested * 1.4
+		var spot: Vector3 = centre + Vector3(cos(angle), 0.0, sin(angle)) * circle_radius
+		if _clear_line(centre, spot):  # never through a wall
+			_true_position = spot
+			_burst(_player.global_position)
+		_face_player()
+
+	if sprig.tested >= circle_time:
+		sprig.burn()
+		# A short head start before he comes on.
+		_windup = 1.5
+		_step_wait = 2.0
+	_true_position = global_position
+	_node = _nearest_node(global_position)
+	_waypoint = _node
 
 
 func _step(delta: float) -> void:

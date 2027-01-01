@@ -1,7 +1,7 @@
 extends Node3D
 ## Holding up the snow globe at the front door ends the night.
 
-const DOOR_POSITION := Vector3(-8.0, 0.0, 4.0)
+const DOOR_POSITION := Vector3(-16.0, 0.0, 4.0)
 
 @export var use_range: float = 9.0
 @export var door_range: float = 5.0
@@ -81,11 +81,14 @@ func _run() -> void:
 	var spot: Vector3 = _yule.global_position
 	_player.frozen = true
 	Game.strike_nine()
-	_play(flash_sound)
-	_flash.color.a = 1.0
-	create_tween().tween_property(_flash, "color:a", 0.0, 1.2)
-	_crumble(spot)
-	_leave_hat(spot)
+	if Game.secret_ending:
+		_dialogue.say("", "He nods, and walks away into the snow. The clock strikes nine.", 3.0)
+	else:
+		_play(flash_sound)
+		_flash.color.a = 1.0
+		create_tween().tween_property(_flash, "color:a", 0.0, 1.2)
+		_crumble(spot)
+		_leave_hat(spot)
 	await _wait(3.0)
 	_play(car_arriving_sound)
 	_headlights()
@@ -96,8 +99,12 @@ func _run() -> void:
 	_play(ending_music)
 	await _dialogue.say("Mom", "We're home! Why is it so dark in here?", 3.0)
 	await _dialogue.say("Dad", "Nine o'clock on the dot. Did anyone come by?", 3.0)
-	await _dialogue.say("", "On the floor, there is a Santa hat.", 3.5)
-	_result.text = "9:00\nYou made it.\nNights: %d" % (Game.loop + 1)
+	var last_line: String = "On the floor, there is a Santa hat."
+	if Game.secret_ending:
+		last_line = "Out on the step, there is a sprig of mistletoe."
+	await _dialogue.say("", last_line, 3.5)
+	var title: String = "He left quietly." if Game.secret_ending else "You made it."
+	_result.text = "9:00\n%s\nNights: %d" % [title, Game.loop + 1]
 	_panel.show()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_button.grab_focus()
@@ -151,9 +158,9 @@ func _headlights() -> void:
 	lights.light_color = Color(1.0, 0.97, 0.85)
 	lights.light_energy = 3.0
 	lights.omni_range = 10.0
-	lights.position = Vector3(-18.0, 1.0, 4.0)
+	lights.position = Vector3(-26.0, 1.0, 4.0)
 	add_child(lights)
-	create_tween().tween_property(lights, "position:x", -10.0, 2.5)
+	create_tween().tween_property(lights, "position:x", -18.0, 2.5)
 
 
 func _add_mesh(mesh: PrimitiveMesh, pos: Vector3, color: Color) -> void:

@@ -69,7 +69,16 @@ box(-8, 8, 7.8, 8, -6, 6, "ceil")
 wall("x", -6.1, -8.2, 8.2, 0, height=7.8)
 wall("x", 6.1, -8.2, 8.2, 0, height=7.8)
 wall("z", 8.1, -6, 6, 0, height=7.8)
-wall("z", -8.1, -6, 6, 0, gaps=(3.4,), height=7.8)
+wall("z", -8.1, -6, 3.0, 0, height=7.8)
+wall("z", -8.1, 5.0, 6, 0, height=7.8)
+box(-8.2, -8.0, 3.8, 7.8, 3.0, 5.0, "wall")
+
+# Front hall: identical all along, so the stretch trick is invisible
+box(-16.2, -8, -0.2, 0, 2.8, 5.2, "floor")
+box(-16.2, -8, 3.8, 4, 2.8, 5.2, "ceil")
+wall("x", 2.9, -16.2, -8.2, 0)
+wall("x", 5.1, -16.2, -8.2, 0)
+wall("z", -16.1, 3.0, 5.0, 0, gaps=(3.4,))
 
 # Ground floor rooms
 wall("x", -2, -8, 8, 0, gaps=(-3.0, 5.4))   # kitchen | living, present
@@ -81,7 +90,7 @@ wall("x", -2, -8, 8, 4, gaps=(-5.6, -0.6, 4.4))
 wall("z", -2, -6, -2.1, 4)
 wall("z", 2, -6, -2.1, 4)
 
-door("Door_1", "z", -8.1, 3.4, 0, locked=True)
+door("Door_1", "z", -16.1, 3.4, 0, locked=True)
 door("Door_2", "x", -2, -3.0, 0)
 door("Door_3", "x", -2, 5.4, 0)
 door("Door_4", "z", 4, -0.6, 0)
@@ -103,6 +112,8 @@ box(-8, 4, 4, 5, -0.05, 0.05, "rail")
 box(3.95, 4.05, 4, 5, 0, 4, "rail")
 
 light("Kitchen", 0, 3.2, -4)
+light("HallA", -10, 3.2, 4, 5.0)
+light("HallB", -14, 3.2, 4, 5.0)
 light("Living", -2, 3.4, 2, 11.0)
 light("Present", 6, 3.2, 0, 6.0)
 light("Bath", 6, 3.2, 4, 6.0)
