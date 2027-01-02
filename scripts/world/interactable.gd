@@ -6,6 +6,7 @@ signal interacted
 
 @export var prompt_text: String = "Use"
 @export var enabled: bool = true
+@export var hold_time: float = 0.0  # seconds the button must be held; 0 = a single press
 
 
 func _ready() -> void:
@@ -14,7 +15,9 @@ func _ready() -> void:
 
 
 func get_prompt() -> String:
-	return "[Click] %s" % prompt_text if enabled else ""
+	if not enabled:
+		return ""
+	return ("[Hold Click] %s" if hold_time > 0.0 else "[Click] %s") % prompt_text
 
 
 func interact(_player: Node3D) -> void:

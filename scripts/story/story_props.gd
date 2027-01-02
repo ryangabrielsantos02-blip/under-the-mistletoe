@@ -9,7 +9,13 @@ const CHORES: Array[Dictionary] = [
 	{"id": "porch", "prompt": "Turn off the porch light", "pos": Vector3(6.6, 1.6, -2.4),
 		"hit": Vector3(0.4, 0.35, 0.15)},
 	{"id": "dishes", "prompt": "Put away the dishes", "pos": Vector3(13.8, 1.15, -16.9),
-		"hit": Vector3(0.9, 0.4, 0.6)},
+		"hit": Vector3(0.9, 0.4, 0.6), "hold": 2.5},
+	{"id": "laundry", "prompt": "Do the laundry", "pos": Vector3(8.0, 0.8, -15.4),
+		"hit": Vector3(1.1, 1.4, 1.1), "hold": 4.0},
+	{"id": "table", "prompt": "Clear the table", "pos": Vector3(12.6, 1.15, -8.7),
+		"hit": Vector3(2.7, 0.35, 1.6), "hold": 3.0},
+	{"id": "trash", "prompt": "Bag up the trash", "pos": Vector3(11.4, 0.6, -12.3),
+		"hit": Vector3(1.0, 1.3, 1.0), "hold": 3.5},
 ]
 
 ## offset = where the child's feet go while hidden, facing = which way they look.
@@ -93,9 +99,40 @@ const MUSIC_BOXES: Array[Vector3] = [
 ]
 
 
+## Small wrong things as the list gets shorter: after this many chores, a sound from
+## somewhere the child is not, and what they tell themselves about it.
+const UNEASE: Dictionary = {
+	2: {"sound": preload("res://assets/audio/sfx/far_dishes.ogg"), "pos": Vector3(13.8, 1.2, -16.0),
+		"line": "...Did something move in the kitchen? Probably the plates settling."},
+	4: {"sound": preload("res://assets/audio/sfx/footstep_2.ogg"), "pos": Vector3(10.0, 5.0, -8.0),
+		"line": "Was that upstairs? ...No. Old house. It does that."},
+	5: {"sound": preload("res://assets/audio/sfx/door_close.ogg"), "pos": Vector3(10.0, 5.0, -3.0),
+		"line": "Okay. I know I didn't leave a door open up there."},
+}
+
+
 func _ready() -> void:
 	for data in CHORES:
 		_build(data)
+	Game.task_completed.connect(_on_task_completed)
+
+
+func _on_task_completed(_task_id: String) -> void:
+	var count: int = Game.done_tasks.size()
+	if not UNEASE.has(count):
+		return
+	await get_tree().create_timer(1.5, false).timeout
+	if Game.stage != Game.Stage.CHORES:
+		return
+	var beat: Dictionary = UNEASE[count]
+	var audio := AudioStreamPlayer3D.new()
+	audio.stream = beat["sound"]
+	audio.position = beat["pos"]
+	audio.unit_size = 8.0
+	add_child(audio)
+	audio.play()
+	audio.finished.connect(audio.queue_free)
+	get_tree().call_group("dialogue", "say", "You", beat["line"], 3.5)
 
 
 ## For the later acts, once their positions fit the new house.
@@ -140,6 +177,7 @@ func _build(data: Dictionary) -> void:
 	chore.task_id = id
 	chore.prompt_text = data["prompt"]
 	chore.position = pos
+	chore.hold_time = data.get("hold", 0.0)
 
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -153,7 +191,8 @@ func _build(data: Dictionary) -> void:
 	chore.result = result
 
 	chore.done_sound = {"back_door": Synth.rattle(), "porch": preload("res://assets/audio/sfx/light_switch.ogg"),
-		"dishes": preload("res://assets/audio/sfx/far_dishes.ogg")}.get(id)
+		"dishes": preload("res://assets/audio/sfx/far_dishes.ogg"),
+		"table": preload("res://assets/audio/sfx/far_dishes.ogg")}.get(id)
 	# A floating hint, seen through walls until the chore is done.
 	var marker := Label3D.new()
 	marker.text = data["prompt"] + "\nv"

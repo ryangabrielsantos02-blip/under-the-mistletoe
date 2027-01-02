@@ -95,7 +95,10 @@ func required_mistletoe() -> int:
 	return maxi(MAX_MISTLETOE - loop, 1)
 
 
-## Task ids: "back_door", "porch", "dishes".
+const TASKS: Array[String] = ["back_door", "porch", "dishes", "laundry", "table", "trash"]
+
+
+## Takes one of the ids in TASKS.
 func complete_task(task_id: String) -> void:
 	if task_id in done_tasks:
 		return
@@ -106,7 +109,7 @@ func complete_task(task_id: String) -> void:
 
 
 func all_tasks_done() -> bool:
-	return "back_door" in done_tasks and "porch" in done_tasks and "dishes" in done_tasks
+	return TASKS.all(func(id: String) -> bool: return id in done_tasks)
 
 
 ## Story beats jump the clock to a set time.

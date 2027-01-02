@@ -61,7 +61,9 @@ func update_goal() -> void:
 	var goal: String = ""
 	if Game.stage == Game.Stage.CHORES:
 		var chores: Dictionary = {"back_door": "Lock the back door (ground floor, far side)",
-			"porch": "Turn off the porch light (by the front door)", "dishes": "Put away the dishes (kitchen counter)"}
+			"porch": "Turn off the porch light (by the front door)", "dishes": "Put away the dishes (kitchen counter)",
+			"laundry": "Do the laundry (basket at the back)", "table": "Clear the dining table",
+			"trash": "Bag up the trash (kitchen)"}
 		var lines: PackedStringArray = []
 		for id: String in chores:
 			if not id in Game.done_tasks:
