@@ -2,11 +2,9 @@
 
 [ext_resource type="Script" uid="uid://7sem68ocdwyy" path="res://scripts/player/player.gd" id="1_g2els"]
 [ext_resource type="Script" uid="uid://t6cfr0n3g7y8" path="res://scripts/player/fp_cam.gd" id="2_qhqgy"]
-[ext_resource type="Script" path="res://scripts/player/interact_ray.gd" id="3_ray"]
-
-[ext_resource type="Script" path="res://scripts/world/flashlight.gd" id="4_torch"]
-
-[ext_resource type="Script" path="res://scripts/player/thrower.gd" id="5_throw"]
+[ext_resource type="Script" uid="uid://m6p5prpinbnr" path="res://scripts/player/interact_ray.gd" id="3_ray"]
+[ext_resource type="Script" uid="uid://dfaii6u8by58b" path="res://scripts/world/flashlight.gd" id="4_torch"]
+[ext_resource type="Script" uid="uid://bfp5jlk2xjhvo" path="res://scripts/player/thrower.gd" id="5_throw"]
 
 [node name="Player" type="CharacterBody3D" unique_id=464003227]
 script = ExtResource("1_g2els")
@@ -18,11 +16,11 @@ script = ExtResource("2_qhqgy")
 
 [node name="Camera3D" type="Camera3D" parent="Head" unique_id=799055633]
 
-[node name="InteractRay" type="RayCast3D" parent="Head/Camera3D"]
+[node name="InteractRay" type="RayCast3D" parent="Head/Camera3D" unique_id=902151677]
 script = ExtResource("3_ray")
 
-[node name="Flashlight" type="SpotLight3D" parent="Head/Camera3D"]
+[node name="Flashlight" type="SpotLight3D" parent="Head/Camera3D" unique_id=1863331806]
 script = ExtResource("4_torch")
 
-[node name="Thrower" type="Node3D" parent="Head/Camera3D"]
+[node name="Thrower" type="Node3D" parent="Head/Camera3D" unique_id=1944085927]
 script = ExtResource("5_throw")

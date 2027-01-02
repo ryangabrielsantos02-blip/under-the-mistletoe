@@ -1,106 +1,102 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cdeptxtt4sval"]
 
-[ext_resource type="Script" path="res://scripts/world/house_model.gd" id="model_script"]
-[ext_resource type="PackedScene" path="res://assets/house/House.fbx" id="model"]
-[ext_resource type="PackedScene" path="res://assets/house/House_Colliders.fbx" id="colliders"]
+[ext_resource type="PackedScene" uid="uid://b2kiq3cvd2pmw" path="res://assets/house/House_Colliders.fbx" id="colliders"]
+[ext_resource type="PackedScene" uid="uid://bea7pue71cmhb" path="res://assets/house/House.fbx" id="model"]
+[ext_resource type="Script" uid="uid://cqspbroe1ver6" path="res://scripts/world/house_model.gd" id="model_script"]
 
-[node name="House" type="Node3D"]
+[node name="House" type="Node3D" unique_id=531595081]
 
-[node name="Model" type="Node3D" parent="."]
+[node name="Model" type="Node3D" parent="." unique_id=2084152811]
 transform = Transform3D(1.28, 0, 0, 0, 1.28, 0, 0, 0, 1.28, 3, -0.525, 0)
 script = ExtResource("model_script")
 
-[node name="House" parent="Model" instance=ExtResource("model")]
+[node name="House" parent="Model" unique_id=1563440216 instance=ExtResource("model")]
 
-[node name="Colliders" parent="Model" instance=ExtResource("colliders")]
+[node name="Colliders" parent="Model" unique_id=357888678 instance=ExtResource("colliders")]
 
-[node name="Doors" type="Node3D" parent="."]
+[node name="Doors" type="Node3D" parent="." unique_id=1577586479]
 
-[node name="Lights" type="Node3D" parent="."]
+[node name="Lights" type="Node3D" parent="." unique_id=63513925]
 
-[node name="Porch" type="OmniLight3D" parent="Lights"]
+[node name="Porch" type="OmniLight3D" parent="Lights" unique_id=1284716322]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 3.2, 0.2)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.6
-omni_range = 5
 
-[node name="Entry" type="OmniLight3D" parent="Lights"]
+[node name="Entry" type="OmniLight3D" parent="Lights" unique_id=1657726921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 3.3, -4)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.8
-omni_range = 6
+omni_range = 6.0
 
-[node name="Stairs" type="OmniLight3D" parent="Lights"]
+[node name="Stairs" type="OmniLight3D" parent="Lights" unique_id=852056490]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 3.6, -9)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.7
-omni_range = 6
+omni_range = 6.0
 
-[node name="Living" type="OmniLight3D" parent="Lights"]
+[node name="Living" type="OmniLight3D" parent="Lights" unique_id=1824614325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 3.3, -3)
 light_color = Color(1, 0.82, 0.6, 1)
-light_energy = 1.0
-omni_range = 8
+omni_range = 8.0
 
-[node name="Dining" type="OmniLight3D" parent="Lights"]
+[node name="Dining" type="OmniLight3D" parent="Lights" unique_id=476607914]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 3.2, -9)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.9
-omni_range = 7
+omni_range = 7.0
 
-[node name="Kitchen" type="OmniLight3D" parent="Lights"]
+[node name="Kitchen" type="OmniLight3D" parent="Lights" unique_id=2097624856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 3.3, -14.5)
 light_color = Color(1, 0.82, 0.6, 1)
-light_energy = 1.0
-omni_range = 8
+omni_range = 8.0
 
-[node name="Laundry" type="OmniLight3D" parent="Lights"]
+[node name="Laundry" type="OmniLight3D" parent="Lights" unique_id=1521562445]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.3, -15)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.7
-omni_range = 6
+omni_range = 6.0
 
-[node name="Bath" type="OmniLight3D" parent="Lights"]
+[node name="Bath" type="OmniLight3D" parent="Lights" unique_id=1913100949]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 3.2, -14)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.6
-omni_range = 5
 
-[node name="Yours" type="OmniLight3D" parent="Lights"]
+[node name="Yours" type="OmniLight3D" parent="Lights" unique_id=712193052]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 7.3, -3)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.9
-omni_range = 8
+omni_range = 8.0
 
-[node name="UpHall" type="OmniLight3D" parent="Lights"]
+[node name="UpHall" type="OmniLight3D" parent="Lights" unique_id=786042075]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 7.4, -8.5)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.7
-omni_range = 7
+omni_range = 7.0
 
-[node name="Parents" type="OmniLight3D" parent="Lights"]
+[node name="Parents" type="OmniLight3D" parent="Lights" unique_id=1107749619]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 7.3, -15)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.9
-omni_range = 8
+omni_range = 8.0
 
-[node name="UpBath" type="OmniLight3D" parent="Lights"]
+[node name="UpBath" type="OmniLight3D" parent="Lights" unique_id=862843954]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 7.2, -13.5)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.6
-omni_range = 6
+omni_range = 6.0
 
-[node name="BoxRoom" type="OmniLight3D" parent="Lights"]
+[node name="BoxRoom" type="OmniLight3D" parent="Lights" unique_id=1939520676]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 7.3, -7.5)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.6
-omni_range = 6
+omni_range = 6.0
 
-[node name="EastRoom" type="OmniLight3D" parent="Lights"]
+[node name="EastRoom" type="OmniLight3D" parent="Lights" unique_id=58872460]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 7.3, -8)
 light_color = Color(1, 0.82, 0.6, 1)
 light_energy = 0.7
-omni_range = 6
+omni_range = 6.0
 
-[node name="PlayerStart" type="Marker3D" parent="."]
+[node name="PlayerStart" type="Marker3D" parent="." unique_id=462900079]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0.05, -4)
