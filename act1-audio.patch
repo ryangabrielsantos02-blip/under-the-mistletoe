@@ -1,0 +1,228 @@
+From 72b0b2c9b15a0a06e60d19bb12cc2d013068fd2e Mon Sep 17 00:00:00 2001
+From: "Ryan Gabriel A. Santos" <ryangabrielsantos02@gmail.com>
+Date: Sat, 2 Jan 2027 03:38:10 +0000
+Subject: [PATCH] Act 1: radio toggles the music, ho-ho on Santa's lines,
+ rustle, clink
+
+---
+ scripts/core/synth.gd        | 10 +++++++++
+ scripts/story/intro_event.gd |  2 ++
+ scripts/story/radio.gd       | 43 ++++++++++++++++++++++++++++++++++++
+ scripts/story/radio.gd.uid   |  1 +
+ scripts/story/santa_event.gd | 38 ++++++++++++++++++++++++++-----
+ scripts/story/story_props.gd |  7 +++++-
+ 6 files changed, 94 insertions(+), 7 deletions(-)
+ create mode 100644 scripts/story/radio.gd
+ create mode 100644 scripts/story/radio.gd.uid
+
+diff --git a/scripts/core/synth.gd b/scripts/core/synth.gd
+index c9d88d1..16a2823 100644
+--- a/scripts/core/synth.gd
++++ b/scripts/core/synth.gd
+@@ -97,6 +97,16 @@ static func drone() -> AudioStreamWAV:
+ 		return (sin(TAU * 55.0 * t) + sin(TAU * 58.0 * t)) * 0.25 * sin(PI * t / 4.0))
+ 
+ 
++## Blankets moving: soft hiss in a few uneven swells.
++static func rustle() -> AudioStreamWAV:
++	var last: Array[float] = [0.0]
++	return _make(1.3, func(t: float) -> float:
++		var noise: float = randf_range(-1.0, 1.0)
++		var hiss: float = noise - last[0]
++		last[0] = lerpf(last[0], noise, 0.35)
++		return hiss * 0.22 * sin(PI * t / 1.3) * (0.35 + 0.65 * absf(sin(TAU * 2.3 * t))))
++
++
+ ## Four seconds of winter wind that loops without a seam.
+ static func wind() -> AudioStreamWAV:
+ 	var last: Array[float] = [0.0]
+diff --git a/scripts/story/intro_event.gd b/scripts/story/intro_event.gd
+index 540e240..0254ca1 100644
+--- a/scripts/story/intro_event.gd
++++ b/scripts/story/intro_event.gd
+@@ -15,6 +15,7 @@ const BEDSIDE := Vector3(8.8, 4.3, -4.0)        # where the child stands up
+ const NIGHTSTAND := Vector3(7.65, 5.44, -3.35)  # the phone, on top of the drawers
+ 
+ @export var buzz_sound: AudioStream
++@export var rustle_sound: AudioStream  # empty = a built-in one
+ 
+ var _layer: CanvasLayer
+ var _phone: PHONE = null
+@@ -91,6 +92,7 @@ func _lie_down() -> void:
+ 
+ 
+ func _get_up() -> void:
++	_play(rustle_sound if rustle_sound != null else Synth.rustle())
+ 	var head := _player.get_node("Head") as Node3D
+ 	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+ 	tween.tween_property(head, "rotation:x", 0.0, 1.2)
+diff --git a/scripts/story/radio.gd b/scripts/story/radio.gd
+new file mode 100644
+index 0000000..b6cea26
+--- /dev/null
++++ b/scripts/story/radio.gd
+@@ -0,0 +1,43 @@
++extends Interactable
++## The radio downstairs. Switches the background music off and on.
++## The music is every audio player in the "bgm" group, including the song made here.
++
++const SONG := preload("res://assets/audio/bgm/2_08_Brenda_Lee_-_Rockin_Around_The_Christmas_Tree_(mp3.pm).mp3")
++const VOLUME_DB: float = -14.0
++
++var _on: bool = true
++
++
++func _ready() -> void:
++	super()
++	var shape := CollisionShape3D.new()
++	var box := BoxShape3D.new()
++	box.size = Vector3(0.45, 0.5, 0.45)
++	shape.shape = box
++	add_child(shape)
++	var music := AudioStreamPlayer.new()
++	var song := SONG.duplicate() as AudioStreamMP3
++	song.loop = true
++	music.stream = song
++	music.volume_db = VOLUME_DB
++	music.autoplay = true
++	music.add_to_group("bgm")
++	add_child(music)
++	_refresh()
++
++
++func interact(player: Node3D) -> void:
++	super(player)
++	_on = not _on
++	var click := AudioStreamPlayer3D.new()
++	click.stream = Synth.click()
++	add_child(click)
++	click.play()
++	click.finished.connect(click.queue_free)
++	for node in get_tree().get_nodes_in_group("bgm"):
++		node.set("stream_paused", not _on)
++	_refresh()
++
++
++func _refresh() -> void:
++	prompt_text = "Turn the radio off" if _on else "Turn the radio on"
+diff --git a/scripts/story/radio.gd.uid b/scripts/story/radio.gd.uid
+new file mode 100644
+index 0000000..e5d4c9d
+--- /dev/null
++++ b/scripts/story/radio.gd.uid
+@@ -0,0 +1 @@
++uid://bpjipg5kgkg10
+diff --git a/scripts/story/santa_event.gd b/scripts/story/santa_event.gd
+index 182cdc8..9346e88 100644
+--- a/scripts/story/santa_event.gd
++++ b/scripts/story/santa_event.gd
+@@ -3,6 +3,9 @@ extends Node3D
+ 
+ const STRANGER: String = "Stranger Santa"
+ const SANTA_MODEL: PackedScene = preload("res://assets/characters/SantaClaus.fbx")  # the clean one; _B is for later acts
++const LAUGHS: Array[AudioStream] = [preload("res://assets/audio/dialogue/Santa_laugh_01.ogg"),
++	preload("res://assets/audio/dialogue/Santa_laugh_02.ogg"),
++	preload("res://assets/audio/dialogue/Santa_laugh_03.ogg")]
+ const SANTA_SCALE: float = 1.2  # about 2.4 m, so he looms
+ 
+ @export var santa_model: PackedScene  # empty = SANTA_MODEL
+@@ -17,6 +20,8 @@ const SANTA_SCALE: float = 1.2  # about 2.4 m, so he looms
+ var _santa: Node3D
+ var _answer: Interactable
+ var _audio: AudioStreamPlayer = AudioStreamPlayer.new()
++var _laugh: AudioStreamPlayer = AudioStreamPlayer.new()
++var _last_laugh: int = -1
+ var _minute_timer: float = 0.0
+ var _visiting: bool = false
+ var _skeleton: Skeleton3D
+@@ -31,6 +36,7 @@ var _front_door: Door:
+ 
+ func _ready() -> void:
+ 	add_child(_audio)
++	add_child(_laugh)
+ 	add_to_group("story_goal")
+ 	Game.globe_found.connect(update_goal)
+ 	_build_santa()
+@@ -107,10 +113,10 @@ func _visit() -> void:
+ 	await _peek()
+ 
+ 	if not Game.past_answers.is_empty():
+-		await _dialogue.say(STRANGER, "That makes %d nights." % (Game.loop + 1), 2.5)
+-	await _dialogue.say(STRANGER, "Ho... ho... ho. Almost midnight, isn't it? Cutting it close to see if you made the nice list...", 4.5)
++		await _santa_says("That makes %d nights." % (Game.loop + 1), 2.5)
++	await _santa_says("Ho... ho... ho. Almost midnight, isn't it? Cutting it close to see if you made the nice list...", 4.5)
+ 	await _dialogue.say("You", "What the hell... Is this guy drunk?", 2.5)
+-	var first: int = await _dialogue.choose(STRANGER, "...",
++	var first: int = await _santa_asks("...",
+ 		["Bro, it's almost 12. You got the wrong house. Leave.",
+ 		"My parents aren't home. I'm not opening the door.", "(Stay silent)"])
+ 	Game.santa_answer = ["no", "yes", "silent"][first]
+@@ -119,10 +125,10 @@ func _visit() -> void:
+ 		"Oh, I know they're not home. I watched their taillights fade down the road.",
+ 		"Quiet type, huh? You don't need to talk. I already know everything about you.",
+ 	]
+-	await _dialogue.say(STRANGER, replies[first], 4.0)
+-	await _dialogue.choose(STRANGER, "Tell me... have you been good this year? Good enough to stay out from under the mistletoe?",
++	await _santa_says(replies[first], 4.0)
++	await _santa_asks("Tell me... have you been good this year? Good enough to stay out from under the mistletoe?",
+ 		["I'm calling the cops right now.", "Get off my porch, man."])
+-	await _dialogue.say(STRANGER, "(His head tilts too far to one side.) Don't worry about the door. See you soon.", 4.0)
++	await _santa_says("(His head tilts too far to one side.) Don't worry about the door. See you soon.", 4.0)
+ 
+ 	# He steps back into the dark, then the door slams and locks itself.
+ 	_pose("walk_backward")
+@@ -139,6 +145,26 @@ func _visit() -> void:
+ 	get_tree().call_group("hud_info", "set_goal", "Check the windows\n(End of Act 1)")
+ 
+ 
++## His lines each open with a ho ho, never the same one twice in a row.
++func _santa_says(text: String, seconds: float) -> void:
++	_ho_ho()
++	await _dialogue.say(STRANGER, text, seconds)
++
++
++func _santa_asks(text: String, options: Array) -> int:
++	_ho_ho()
++	return await _dialogue.choose(STRANGER, text, options)
++
++
++func _ho_ho() -> void:
++	var index: int = randi() % LAUGHS.size()
++	if index == _last_laugh:
++		index = (index + 1) % LAUGHS.size()
++	_last_laugh = index
++	_laugh.stream = LAUGHS[index]
++	_laugh.play()
++
++
+ func _build_answer_door() -> void:
+ 	_answer = Interactable.new()
+ 	_answer.name = "AnswerDoor"
+diff --git a/scripts/story/story_props.gd b/scripts/story/story_props.gd
+index 2bfb869..d566760 100644
+--- a/scripts/story/story_props.gd
++++ b/scripts/story/story_props.gd
+@@ -102,6 +102,10 @@ const MUSIC_BOXES: Array[Vector3] = [
+ func _ready() -> void:
+ 	for data in CHORES:
+ 		_build(data)
++	var radio := preload("res://scripts/story/radio.gd").new()
++	radio.name = "Radio"
++	radio.position = Vector3(12.33, 1.45, -12.76)
++	add_child(radio)
+ 
+ 
+ ## For the later acts, once their positions fit the new house.
+@@ -160,7 +164,8 @@ func _build(data: Dictionary) -> void:
+ 	chore.result = result
+ 
+ 	chore.done_sound = {"back_door": Synth.rattle(), "porch": preload("res://assets/audio/sfx/light_switch.ogg"),
+-		"dishes": preload("res://assets/audio/sfx/far_dishes.ogg")}.get(id)
++		"dishes": preload("res://assets/audio/sfx/plate_clink.ogg"),
++		"table": preload("res://assets/audio/sfx/plate_clink.ogg")}.get(id)
+ 	# A floating hint, seen through walls until the chore is done.
+ 	var marker := Label3D.new()
+ 	marker.text = data["prompt"] + "\nv"
+-- 
+2.43.0
+
