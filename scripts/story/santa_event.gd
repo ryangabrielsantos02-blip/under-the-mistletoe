@@ -125,9 +125,17 @@ func _visit() -> void:
 
 	# He steps back into the dark, then the door slams and locks itself.
 	var step := create_tween()
-	step.tween_property(_santa, "position:z", _santa.position.z + 3.0, 2.0)
+	if _anims != null and _anims.has_animation("custom/run"):
+		# He turns and sprints off.
+		_santa.rotation.y = 0.0
+		_grin.hide()
+		_pose("run")
+		step.tween_property(_santa, "position:z", _santa.position.z + 6.0, 1.3)
+	else:
+		step.tween_property(_santa, "position:z", _santa.position.z + 3.0, 2.0)
 	await step.finished
 	_santa.hide()
+	_santa.rotation.y = PI
 	_front_door.close_and_lock(0.15)
 	_play(door_close_sound if door_close_sound != null else preload("res://assets/audio/sfx/door_close.ogg"))
 	await get_tree().create_timer(1.5, false).timeout
@@ -234,14 +242,14 @@ func _peek() -> void:
 	camera.queue_free()
 
 
-## Animations you add as assets/characters/anims/idle.fbx, grab.fbx and back.fbx.
+## Animations you add as assets/characters/anims/idle.fbx, run.fbx, grab.fbx and back.fbx.
 func _load_anims(model: Node3D) -> void:
 	var players: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		return
 	_anims = players[0] as AnimationPlayer
 	var library := AnimationLibrary.new()
-	for anim_name: String in ["idle", "grab", "back"]:
+	for anim_name: String in ["idle", "run", "grab", "back"]:
 		var path: String = "res://assets/characters/anims/%s.fbx" % anim_name
 		if not ResourceLoader.exists(path):
 			continue
@@ -252,9 +260,22 @@ func _load_anims(model: Node3D) -> void:
 				var animation: Animation = other.get_animation(names[0]).duplicate()
 				if anim_name != "grab":
 					animation.loop_mode = Animation.LOOP_LINEAR
+				_keep_in_place(animation)
 				library.add_animation(anim_name, animation)
 		source.free()
 	_anims.add_animation_library("custom", library)
+
+
+## Stops a clip from walking away from him: the hips keep their starting x and z.
+func _keep_in_place(animation: Animation) -> void:
+	for track in animation.get_track_count():
+		if animation.track_get_type(track) != Animation.TYPE_POSITION_3D \
+				or not str(animation.track_get_path(track)).contains("Hips"):
+			continue
+		var first: Vector3 = animation.track_get_key_value(track, 0)
+		for key in animation.track_get_key_count(track):
+			var value: Vector3 = animation.track_get_key_value(track, key)
+			animation.track_set_key_value(track, key, Vector3(first.x, value.y, first.z))
 
 
 ## Plays your animation if there is one, otherwise poses the arms and head in code.
@@ -264,6 +285,8 @@ func _pose(anim_name: String) -> void:
 		return
 	if _skeleton == null:
 		return
+	if _anims != null:
+		_anims.pause()  # or it would undo the pose
 	for side: String in ["Left", "Right"]:
 		var x: float = 1.0 if side == "Left" else -1.0  # he faces -Z, so flip
 		var direction := Vector3(-0.15 * x, -1.0, 0.0)
