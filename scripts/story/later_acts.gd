@@ -19,9 +19,6 @@ const LOOP_SPOT := Vector3(7.0, 0.5, -7.0)   # where the stretched hall drops yo
 
 var mistletoes: int = 0
 var chasing: bool = false
-const KITCHEN_WINDOW := preload("res://scripts/story/kitchen_window.gd")
-
-var _window: KITCHEN_WINDOW
 var _step: int = 0            # act 2 progress
 var _trail: Array[Vector3] = []
 var _calm_from: Vector3 = Vector3.INF
@@ -65,11 +62,6 @@ func _ready() -> void:
 	_game.finished.connect(func(survived: bool) -> void: _survived = survived)
 	_build_closets.call_deferred()
 	Game.stage_changed.connect(_on_stage_changed)
-	# On the east wall past the fridge.
-	_window = KITCHEN_WINDOW.new()
-	_window.position = Vector3(15.12, 2.0, -9.9)
-	_window.rotation.y = -PI / 2.0
-	add_child(_window)
 
 
 # ------------------------------------------------------------ act 2
@@ -78,13 +70,13 @@ func start_act2() -> void:
 	_step = 1
 	Game.set_clock(23 * 60 + 38)
 	_sound(Synth.sting())
-	_window.set_open(true)  # it bangs open
+	_yard.slide_door(true)  # it bangs open
 	_sound(preload("res://assets/audio/sfx/door_close.ogg"))
-	_goal("What was that bang? The window by the fridge...")
-	var window := _use("Close the window", Vector3(14.9, 2.0, -9.9), Vector3(0.4, 1.5, 1.5))
+	_goal("What was that bang? The back door?")
+	var window := _use("Slide the door shut", Vector3(12.35, 1.5, -17.3), Vector3(1.5, 2.6, 0.1))
 	await window.interacted
 	window.queue_free()
-	_window.set_open(false)
+	_yard.slide_door(false)
 	await _say("You", "I literally just locked this. Did someone pry it open?")
 
 	Game.set_clock(23 * 60 + 45)

@@ -23,6 +23,8 @@ var running: bool = false
 
 var _blocker_right: CollisionShape3D
 var _wind: AudioStreamPlayer = AudioStreamPlayer.new()
+var _snow := CPUParticles3D.new()
+var _shut_at: Vector3 = Vector3.INF  # where the sliding panel sits when closed
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
 @onready var _dialogue: Control = get_tree().get_first_node_in_group("dialogue")
@@ -31,9 +33,42 @@ var _wind: AudioStreamPlayer = AudioStreamPlayer.new()
 func _ready() -> void:
 	add_child(_wind)
 	_wind.volume_db = -6.0
+	var flake := BoxMesh.new()
+	flake.size = Vector3.ONE * 0.03
+	flake.material = _material(Color(0.95, 0.97, 1.0))
+	_snow.mesh = flake
+	_snow.amount = 120
+	_snow.lifetime = 2.0
+	_snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_snow.emission_box_extents = Vector3(0.65, 1.2, 0.05)
+	_snow.position = Vector3(12.35, 1.5, DOOR_Z + 0.15)
+	_snow.direction = Vector3(0, 0, 1)
+	_snow.spread = 25.0
+	_snow.initial_velocity_min = 0.5
+	_snow.initial_velocity_max = 1.5
+	_snow.gravity = Vector3(0, -0.6, 0)
+	_snow.emitting = false
+	add_child(_snow)
 	# The model's doorway has no collision of its own.
 	_blocker(DOOR_LEFT, DOOR_MIDDLE)
 	_blocker_right = _blocker(DOOR_MIDDLE, DOOR_RIGHT)
+
+
+## The right-hand panel slides behind the left one, letting the wind and snow in.
+func slide_door(open: bool) -> void:
+	_snow.emitting = open
+	if open:
+		_wind.stream = wind_sound if wind_sound != null else Synth.wind()
+		_wind.play()
+	else:
+		_wind.stop()
+	var panel := get_node("../../../House/Model/House").find_child(PANEL, true, false) as Node3D
+	if panel == null:
+		return
+	if _shut_at == Vector3.INF:
+		_shut_at = panel.global_position
+	var target: Vector3 = _shut_at + (Vector3(-1.35, 0.0, 0.07) if open else Vector3.ZERO)
+	create_tween().tween_property(panel, "global_position", target, 0.25 if open else 0.8)
 
 
 func play() -> void:
