@@ -1,11 +1,17 @@
 extends Node3D
-## Act 1, scene 1: the date stamp, then Mom's text in the empty house. Enter skips.
+## Act 1, scene 1: the date stamp, then texting Mom on the phone. Enter skips.
 
 const STAMP: String = "DECEMBER 24  -  11:15 PM"
+const PHONE := preload("res://scripts/ui/phone.gd")
+const VIBRATE: AudioStream = preload("res://assets/audio/sfx/phone_vibrate.ogg")
+const LIGHT_UP: AudioStream = preload("res://assets/audio/sfx/light_up.ogg")
+const MESSAGE: AudioStream = preload("res://assets/audio/sfx/phone_message.ogg")
+const SEND: AudioStream = preload("res://assets/audio/sfx/phone_send.ogg")
 
 @export var buzz_sound: AudioStream
 
 var _layer: CanvasLayer
+var _phone: PHONE = null
 var _audio: AudioStreamPlayer = AudioStreamPlayer.new()
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
@@ -30,18 +36,69 @@ func _start() -> void:
 	await _stamp()
 	if Game.stage != Game.Stage.INTRO:
 		return
-	_audio.stream = buzz_sound if buzz_sound != null else Synth.buzz()
+	_play(buzz_sound if buzz_sound != null else VIBRATE)
+	await _wait(1.2)
+	if Game.stage != Game.Stage.INTRO:
+		return
+	_play(LIGHT_UP)
+	_phone = PHONE.new()
+	add_child(_phone)
+	await _wait(0.8)
+
+	await _mom("Hey, highway's completely iced over so Dad and I are staying at a motel until morning.")
+	await _mom("Lock up, turn off the porch lights, and get some sleep before midnight.")
+	var first: int = await _reply(["Okay. Drive safe, love you.",
+		"Seriously? On Christmas Eve?", "Can I at least stay up?"])
+	await _mom(["Love you too. You're the best.",
+		"I know, sweetie. We'll make it up to you tomorrow.",
+		"Not past midnight. Santa won't come if you're awake."][first])
+	await _mom("Put the dishes away too, please?")
+	await _reply(["On it.", "Fine, fine.", "Only if there are cookies."])
+	await _mom("Merry Christmas Eve, love you!")
+	await _wait(1.5)
+	if Game.stage != Game.Stage.INTRO:
+		return
+	_close_phone()
+	await _dialogue.say("You", "Forty-five minutes till Christmas and I'm stuck locking up by myself. Let's just get this over with.", 4.5)
+	if Game.stage == Game.Stage.INTRO:
+		Game.set_stage(Game.Stage.CHORES)
+
+
+## A message from Mom, after a moment of typing. Does nothing once skipped.
+func _mom(text: String) -> void:
+	if Game.stage != Game.Stage.INTRO:
+		return
+	await _wait(1.0)
+	if Game.stage != Game.Stage.INTRO:
+		return
+	_phone.add_message(text)
+	_play(MESSAGE)
+	await _wait(1.2)
+
+
+func _reply(options: Array) -> int:
+	if Game.stage != Game.Stage.INTRO:
+		return 0
+	_phone.offer(options)
+	var index: int = await _phone.picked
+	_phone.add_message(options[index], true)
+	_play(SEND)
+	return index
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
+
+
+func _play(stream: AudioStream) -> void:
+	_audio.stream = stream
 	_audio.play()
-	var lines: Array = [
-		["Mom (text)", "Hey, highway's completely iced over so Dad and I are staying at a motel until morning."],
-		["Mom (text)", "Lock up, turn off the porch lights, and get some sleep before midnight. Merry Christmas Eve, love you!"],
-		["You", "Forty-five minutes till Christmas and I'm stuck locking up by myself. Let's just get this over with."],
-	]
-	for line: Array in lines:
-		await _dialogue.say(line[0], line[1], 4.5)
-		if Game.stage != Game.Stage.INTRO:
-			return
-	Game.set_stage(Game.Stage.CHORES)
+
+
+func _close_phone() -> void:
+	if _phone != null:
+		_phone.queue_free()
+		_phone = null
 
 
 ## Black screen, the date typed out, then a fade into the house.
@@ -84,6 +141,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Leaving the intro for any reason (finished, skipped or a debug jump) tidies up.
 func _on_stage_changed(stage: int) -> void:
+	if stage != Game.Stage.INTRO:
+		_close_phone()
 	if stage == Game.Stage.INTRO or _layer == null:
 		return
 	_layer.queue_free()
