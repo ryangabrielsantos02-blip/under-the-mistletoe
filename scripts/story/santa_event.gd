@@ -2,8 +2,10 @@ extends Node3D
 ## Runs the rest of act 1: chores, the knock, the stranger at the door.
 
 const STRANGER: String = "Stranger Santa"
+const SANTA_MODEL: PackedScene = preload("res://assets/characters/SantaClaus_B.fbx")  # the stained one
+const SANTA_SCALE: float = 1.2  # about 2.4 m, so he looms
 
-@export var santa_model: PackedScene  # leave empty for the red placeholder
+@export var santa_model: PackedScene  # empty = SANTA_MODEL
 @export var seconds_per_game_minute: float = 6.0
 @export var latest_chore_time: int = 23 * 60 + 27  # the clock waits here until chores are done
 
@@ -150,13 +152,16 @@ func _build_answer_door() -> void:
 
 
 func _build_santa() -> void:
-	if santa_model != null:
-		_santa = santa_model.instantiate() as Node3D
-	else:
-		_santa = Node3D.new()
-		_santa.add_child(_part(Vector3(0.8, 1.4, 0.6), 0.7, Color(0.55, 0.05, 0.05)))
-		_santa.add_child(_part(Vector3(0.45, 0.45, 0.45), 1.65, Color(0.7, 0.55, 0.45)))
-		_santa.add_child(_part(Vector3(0.5, 0.3, 0.5), 2.0, Color(0.55, 0.05, 0.05)))
+	_santa = Node3D.new()
+	var model := (santa_model if santa_model != null else SANTA_MODEL).instantiate() as Node3D
+	model.scale = Vector3.ONE * SANTA_SCALE
+	_santa.add_child(model)
+	# Loop whatever animation came with the model.
+	for player: AnimationPlayer in model.find_children("*", "AnimationPlayer", true, false):
+		var names: PackedStringArray = player.get_animation_list()
+		if not names.is_empty():
+			player.get_animation(names[0]).loop_mode = Animation.LOOP_LINEAR
+			player.autoplay = names[0]
 	add_child(_santa)
 	_santa.position = Vector3(5.6, 0.0, -0.7)
 	_santa.rotation.y = PI  # face into the house
@@ -167,18 +172,6 @@ func _build_santa() -> void:
 	porch_light.omni_range = 3.0
 	_santa.add_child(porch_light)
 	_santa.hide()
-
-
-func _part(size: Vector3, height: float, color: Color) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	mesh.material = material
-	instance.mesh = mesh
-	instance.position.y = height
-	return instance
 
 
 func _play(stream: AudioStream) -> void:
