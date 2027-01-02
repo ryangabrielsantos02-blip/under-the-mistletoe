@@ -22,7 +22,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var stage: int = Game.stage
-	var ticking: bool = stage == Game.Stage.CHORES or stage == Game.Stage.DOORBELL or stage == Game.Stage.SEARCH
+	var ticking: bool = stage == Game.Stage.CHORES or stage == Game.Stage.DOORBELL \
+		or stage == Game.Stage.SANTA or stage == Game.Stage.SEARCH
 	if stage == Game.Stage.SEARCH and _santa != null and _santa.visible \
 			and _santa.global_position.distance_to(_player.global_position) < silence_range:
 		ticking = false

@@ -12,13 +12,15 @@
 
 [ext_resource type="Script" path="res://scripts/ui/polish.gd" id="10_polish"]
 
+[ext_resource type="Script" path="res://scripts/world/ambience.gd" id="11_ambience"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.06, 0.08, 0.12, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.45, 0.5, 0.65, 1)
 ambient_light_energy = 0.35
-fog_enabled = true
+fog_enabled = false
 fog_mode = 1
 fog_light_color = Color(0.09, 0.11, 0.16, 1)
 fog_density = 1.0
@@ -57,3 +59,6 @@ script = ExtResource("9_later")
 
 [node name="Polish" type="CanvasLayer" parent="."]
 script = ExtResource("10_polish")
+
+[node name="Ambience" type="Node3D" parent="."]
+script = ExtResource("11_ambience")

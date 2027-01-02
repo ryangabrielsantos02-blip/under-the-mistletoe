@@ -73,6 +73,16 @@ func _on_stage_changed(stage: int) -> void:
 		card("11:59 PM\nHide and seek")
 
 
+## Cutscene cameras drift a little, as if someone were holding them.
+func _process(_delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or camera.get_parent().name == "Head":
+		return
+	var t: float = Time.get_ticks_msec() / 1000.0
+	camera.h_offset = sin(t * 0.9) * 0.012 + sin(t * 2.3) * 0.004
+	camera.v_offset = cos(t * 1.3) * 0.009
+
+
 ## Types the card out, holds it, fades it. Each one shows once.
 func card(text: String) -> void:
 	if text in _shown:

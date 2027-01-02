@@ -241,7 +241,7 @@ func _peek() -> void:
 	# Pan slowly from his boots up to his face.
 	var pan := create_tween()
 	pan.tween_interval(1.2)
-	pan.tween_method(look, at.call(1.15, 0.9, 0.4), at.call(1.15, 0.9, 2.15), 3.5).set_trans(Tween.TRANS_SINE)
+	pan.tween_method(look, at.call(1.15, 0.9, 0.4), at.call(1.15, 0.9, 2.15), 4.8).set_trans(Tween.TRANS_SINE)
 	await pan.finished
 	await get_tree().create_timer(1.0, false).timeout
 
@@ -262,12 +262,18 @@ func _peek() -> void:
 	_pose("walk_backward")
 	var retreat := create_tween().set_parallel()
 	retreat.tween_property(_santa, "global_position", at.call(0.6, 1.7, 0.0), 2.5)
-	retreat.tween_property(camera, "global_position", at.call(0.75, -0.6, 1.85), 3.5)
-	retreat.tween_method(look, at.call(0.6, 0.75, 1.9), at.call(0.6, 1.7, 2.1), 3.5)
+	retreat.tween_property(camera, "global_position", at.call(0.75, -0.6, 1.85), 4.5).set_trans(Tween.TRANS_SINE)
+	retreat.tween_method(look, at.call(0.6, 0.75, 1.9), at.call(0.6, 1.7, 2.1), 4.5).set_trans(Tween.TRANS_SINE)
 	await retreat.finished
 	_pose("idle")
 	await get_tree().create_timer(0.8, false).timeout
 
+	# Ease back into the player's own eyes.
+	var home := create_tween()
+	home.tween_property(camera, "global_transform", player_camera.global_transform, 1.2) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	home.parallel().tween_property(camera, "fov", player_camera.fov, 1.2)
+	await home.finished
 	player_camera.make_current()
 	camera.queue_free()
 

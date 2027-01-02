@@ -163,9 +163,9 @@ func _peek(him: Node3D) -> void:
 	camera.make_current()
 	him.show()
 	await _wait(1.0)
-	create_tween().tween_property(camera, "fov", 32.0, 1.6)  # lean closer
+	create_tween().tween_property(camera, "fov", 32.0, 3.0).set_trans(Tween.TRANS_SINE)  # lean closer
 	_sound_at(null, Synth.drone(), HIS_SPOT)
-	await _wait(2.2)
+	await _wait(3.4)
 	him.hide()
 	await _wait(1.0)
 	_player.get_node("Head/Camera3D").make_current()

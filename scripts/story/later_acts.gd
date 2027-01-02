@@ -72,6 +72,7 @@ func _ready() -> void:
 
 func start_act2() -> void:
 	_step = 1
+	_roll_in_fog()
 	_build_screen()
 	var blackout: Node = get_parent().get_node("Blackout")
 
@@ -234,6 +235,14 @@ func _running_tap(at: Vector3) -> Node3D:
 	return tap
 
 
+## The town is clear until he has been to the door. Then the fog comes in.
+func _roll_in_fog() -> void:
+	var environment: Environment = (get_node("../../WorldEnvironment") as WorldEnvironment).environment
+	environment.fog_density = 0.0
+	environment.fog_enabled = true
+	create_tween().tween_property(environment, "fog_density", 1.0, 30.0)
+
+
 ## Use the couch: the view settles into it, facing the TV.
 func _sit(prompt: String) -> Camera3D:
 	await _act_on(prompt, Vector3(11.7, 0.9, -1.7), Vector3(3.0, 1.0, 2.6), 0.0,
@@ -242,9 +251,14 @@ func _sit(prompt: String) -> Camera3D:
 	_goal("")
 	var camera := Camera3D.new()
 	add_child(camera)
-	camera.position = Vector3(11.5, 1.45, -2.6)
-	camera.look_at(Vector3(14.8, 1.4, -2.85))
+	# Sink into the seat instead of cutting to it.
+	var eyes := _player.get_node("Head/Camera3D") as Camera3D
+	camera.fov = eyes.fov
+	camera.global_transform = eyes.global_transform
 	camera.make_current()
+	var seat := Transform3D(Basis(), Vector3(11.5, 1.45, -2.6)).looking_at(Vector3(14.8, 1.4, -2.85))
+	create_tween().tween_property(camera, "global_transform", seat, 1.8) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return camera
 
 
