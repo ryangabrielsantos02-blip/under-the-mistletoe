@@ -165,8 +165,7 @@ func _visit() -> void:
 	await get_tree().create_timer(1.5, false).timeout
 	_player.frozen = false
 	await _dialogue.say("You", "Okay, yeah, that guy was definitely tweaking... Let me check the windows just in case.", 4.0)
-	# Act 2 starts from here.
-	get_tree().call_group("hud_info", "set_goal", "Check the windows\n(End of Act 1)")
+	get_node("../LaterActs").start_act2()
 
 
 ## His lines each open with a ho ho, never the same one twice in a row.
