@@ -1,6 +1,9 @@
 extends Interactable
 ## The radio downstairs. Switches the background music off and on.
-## The music is every audio player in the "bgm" group.
+## The music is every audio player in the "bgm" group, including the song made here.
+
+const SONG := preload("res://assets/audio/bgm/2_08_Brenda_Lee_-_Rockin_Around_The_Christmas_Tree_(mp3.pm).mp3")
+const VOLUME_DB: float = -14.0
 
 var _on: bool = true
 
@@ -12,6 +15,14 @@ func _ready() -> void:
 	box.size = Vector3(0.45, 0.5, 0.45)
 	shape.shape = box
 	add_child(shape)
+	var music := AudioStreamPlayer.new()
+	var song := SONG.duplicate() as AudioStreamMP3
+	song.loop = true
+	music.stream = song
+	music.volume_db = VOLUME_DB
+	music.autoplay = true
+	music.add_to_group("bgm")
+	add_child(music)
 	_refresh()
 
 

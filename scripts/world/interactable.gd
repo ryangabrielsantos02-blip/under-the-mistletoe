@@ -28,6 +28,11 @@ func interact(_player: Node3D) -> void:
 	interacted.emit()
 
 
+## Long jobs: called when the button goes down, and again when it is let go or the job is done.
+func set_working(_working: bool) -> void:
+	pass
+
+
 ## Turning it off also removes it from the ray, so it never hides what is behind it.
 func set_enabled(value: bool) -> void:
 	enabled = value

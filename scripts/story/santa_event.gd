@@ -3,6 +3,9 @@ extends Node3D
 
 const STRANGER: String = "Stranger Santa"
 const SANTA_MODEL: PackedScene = preload("res://assets/characters/SantaClaus.fbx")  # the clean one; _B is for later acts
+const LAUGHS: Array[AudioStream] = [preload("res://assets/audio/dialogue/Santa_laugh_01.ogg"),
+	preload("res://assets/audio/dialogue/Santa_laugh_02.ogg"),
+	preload("res://assets/audio/dialogue/Santa_laugh_03.ogg")]
 const SANTA_SCALE: float = 1.2  # about 2.4 m, so he looms
 
 @export var santa_model: PackedScene  # empty = SANTA_MODEL
@@ -17,6 +20,8 @@ const SANTA_SCALE: float = 1.2  # about 2.4 m, so he looms
 var _santa: Node3D
 var _answer: Interactable
 var _audio: AudioStreamPlayer = AudioStreamPlayer.new()
+var _laugh: AudioStreamPlayer = AudioStreamPlayer.new()
+var _last_laugh: int = -1
 var _minute_timer: float = 0.0
 var _visiting: bool = false
 var _skeleton: Skeleton3D
@@ -31,6 +36,7 @@ var _front_door: Door:
 
 func _ready() -> void:
 	add_child(_audio)
+	add_child(_laugh)
 	add_to_group("story_goal")
 	Game.globe_found.connect(update_goal)
 	_build_santa()
@@ -107,10 +113,10 @@ func _visit() -> void:
 	await _peek()
 
 	if not Game.past_answers.is_empty():
-		await _dialogue.say(STRANGER, "That makes %d nights." % (Game.loop + 1), 2.5)
-	await _dialogue.say(STRANGER, "Ho... ho... ho. Almost midnight, isn't it? Cutting it close to see if you made the nice list...", 4.5)
+		await _santa_says("That makes %d nights." % (Game.loop + 1), 2.5)
+	await _santa_says("Ho... ho... ho. Almost midnight, isn't it? Cutting it close to see if you made the nice list...", 4.5)
 	await _dialogue.say("You", "What the hell... Is this guy drunk?", 2.5)
-	var first: int = await _dialogue.choose(STRANGER, "...",
+	var first: int = await _santa_asks("...",
 		["Bro, it's almost 12. You got the wrong house. Leave.",
 		"My parents aren't home. I'm not opening the door.", "(Stay silent)"])
 	Game.santa_answer = ["no", "yes", "silent"][first]
@@ -119,10 +125,10 @@ func _visit() -> void:
 		"Oh, I know they're not home. I watched their taillights fade down the road.",
 		"Quiet type, huh? You don't need to talk. I already know everything about you.",
 	]
-	await _dialogue.say(STRANGER, replies[first], 4.0)
-	await _dialogue.choose(STRANGER, "Tell me... have you been good this year? Good enough to stay out from under the mistletoe?",
+	await _santa_says(replies[first], 4.0)
+	await _santa_asks("Tell me... have you been good this year? Good enough to stay out from under the mistletoe?",
 		["I'm calling the cops right now.", "Get off my porch, man."])
-	await _dialogue.say(STRANGER, "(His head tilts too far to one side.) Don't worry about the door. See you soon.", 4.0)
+	await _santa_says("(His head tilts too far to one side.) Don't worry about the door. See you soon.", 4.0)
 
 	# He steps back into the dark, then the door slams and locks itself.
 	_pose("walk_backward")
@@ -137,6 +143,26 @@ func _visit() -> void:
 	await _dialogue.say("You", "Okay, yeah, that guy was definitely tweaking... Let me check the windows just in case.", 4.0)
 	# Act 2 starts from here.
 	get_tree().call_group("hud_info", "set_goal", "Check the windows\n(End of Act 1)")
+
+
+## His lines each open with a ho ho, never the same one twice in a row.
+func _santa_says(text: String, seconds: float) -> void:
+	_ho_ho()
+	await _dialogue.say(STRANGER, text, seconds)
+
+
+func _santa_asks(text: String, options: Array) -> int:
+	_ho_ho()
+	return await _dialogue.choose(STRANGER, text, options)
+
+
+func _ho_ho() -> void:
+	var index: int = randi() % LAUGHS.size()
+	if index == _last_laugh:
+		index = (index + 1) % LAUGHS.size()
+	_last_laugh = index
+	_laugh.stream = LAUGHS[index]
+	_laugh.play()
 
 
 func _build_answer_door() -> void:

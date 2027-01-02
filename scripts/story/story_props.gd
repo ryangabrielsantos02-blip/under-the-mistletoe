@@ -163,8 +163,11 @@ func _build(data: Dictionary) -> void:
 	chore.add_child(result)
 	chore.result = result
 
-	chore.done_sound = {"back_door": Synth.rattle(), "porch": preload("res://assets/audio/sfx/light_switch.ogg"),
-		"dishes": preload("res://assets/audio/sfx/far_dishes.ogg")}.get(id)
+	chore.done_sound = {"back_door": Synth.rattle(),
+		"porch": preload("res://assets/audio/sfx/light_switch.ogg")}.get(id)
+	var plates: AudioStream = preload("res://assets/audio/sfx/plate_clink.ogg")
+	chore.work_sound = {"dishes": plates, "table": plates,
+		"laundry": Synth.rustle(), "trash": Synth.crinkle()}.get(id)
 	# A floating hint, seen through walls until the chore is done.
 	var marker := Label3D.new()
 	marker.text = data["prompt"] + "\nv"

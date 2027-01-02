@@ -107,6 +107,16 @@ static func rustle() -> AudioStreamWAV:
 		return hiss * 0.22 * sin(PI * t / 1.3) * (0.35 + 0.65 * absf(sin(TAU * 2.3 * t))))
 
 
+## A plastic bag being handled: quick dry crackles.
+static func crinkle() -> AudioStreamWAV:
+	var level: Array[float] = [0.0]
+	return _make(1.1, func(_t: float) -> float:
+		if randf() < 0.004:
+			level[0] = randf_range(0.2, 0.7)
+		level[0] *= 0.993
+		return randf_range(-1.0, 1.0) * level[0])
+
+
 ## Four seconds of winter wind that loops without a seam.
 static func wind() -> AudioStreamWAV:
 	var last: Array[float] = [0.0]

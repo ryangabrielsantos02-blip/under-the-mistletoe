@@ -48,8 +48,10 @@ func _physics_process(delta: float) -> void:
 		var job := target as Interactable
 		if job != null and job.hold_time > 0.0:
 			if pressed and job.enabled:
+				_stop_hold()
 				_holding = job
 				_held = 0.0
+				job.set_working(true)
 		elif pressed:
 			target.call("interact", owner)
 	_update_hold(target, delta)
@@ -72,5 +74,7 @@ func _update_hold(target: Object, delta: float) -> void:
 
 
 func _stop_hold() -> void:
+	if is_instance_valid(_holding):
+		_holding.set_working(false)
 	_holding = null
 	_ring.set_progress(0.0)
