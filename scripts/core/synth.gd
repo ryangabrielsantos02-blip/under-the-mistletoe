@@ -97,6 +97,16 @@ static func drone() -> AudioStreamWAV:
 		return (sin(TAU * 55.0 * t) + sin(TAU * 58.0 * t)) * 0.25 * sin(PI * t / 4.0))
 
 
+## Blankets moving: soft hiss in a few uneven swells.
+static func rustle() -> AudioStreamWAV:
+	var last: Array[float] = [0.0]
+	return _make(1.3, func(t: float) -> float:
+		var noise: float = randf_range(-1.0, 1.0)
+		var hiss: float = noise - last[0]
+		last[0] = lerpf(last[0], noise, 0.35)
+		return hiss * 0.22 * sin(PI * t / 1.3) * (0.35 + 0.65 * absf(sin(TAU * 2.3 * t))))
+
+
 ## Four seconds of winter wind that loops without a seam.
 static func wind() -> AudioStreamWAV:
 	var last: Array[float] = [0.0]

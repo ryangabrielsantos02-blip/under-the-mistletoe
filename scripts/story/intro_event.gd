@@ -15,6 +15,7 @@ const BEDSIDE := Vector3(8.8, 4.3, -4.0)        # where the child stands up
 const NIGHTSTAND := Vector3(7.65, 5.44, -3.35)  # the phone, on top of the drawers
 
 @export var buzz_sound: AudioStream
+@export var rustle_sound: AudioStream  # empty = a built-in one
 
 var _layer: CanvasLayer
 var _phone: PHONE = null
@@ -91,6 +92,7 @@ func _lie_down() -> void:
 
 
 func _get_up() -> void:
+	_play(rustle_sound if rustle_sound != null else Synth.rustle())
 	var head := _player.get_node("Head") as Node3D
 	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	tween.tween_property(head, "rotation:x", 0.0, 1.2)

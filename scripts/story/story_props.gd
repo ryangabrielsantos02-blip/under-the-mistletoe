@@ -102,6 +102,10 @@ const MUSIC_BOXES: Array[Vector3] = [
 func _ready() -> void:
 	for data in CHORES:
 		_build(data)
+	var radio := preload("res://scripts/story/radio.gd").new()
+	radio.name = "Radio"
+	radio.position = Vector3(12.33, 1.45, -12.76)
+	add_child(radio)
 
 
 ## For the later acts, once their positions fit the new house.
