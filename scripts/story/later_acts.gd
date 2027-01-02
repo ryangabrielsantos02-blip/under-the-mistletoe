@@ -77,6 +77,7 @@ func start_act2() -> void:
 
 	# Quiet moments, each broken by a noise.
 	Game.set_clock(23 * 60 + 31)
+	get_tree().call_group("polish", "card", "11:31 PM\nAlone again")
 	_goal("He's gone. I'll sit on the couch and watch something.")
 	var camera: Camera3D = await _sit("Watch TV")
 	_tv = "show"

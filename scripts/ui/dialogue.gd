@@ -5,6 +5,7 @@ signal picked(index: int)
 
 var _option_count: int = 0
 var _token: int = 0
+var _typing: Tween = null
 
 @onready var _line: Label = $Box/Line
 @onready var _choices: Label = $Box/Choices
@@ -19,6 +20,12 @@ func say(speaker: String, text: String, seconds: float = 3.0) -> void:
 	_token += 1
 	var mine: int = _token
 	_show(speaker, text, "")
+	# Subtitles type themselves out.
+	_line.visible_ratio = 0.0
+	if _typing != null:
+		_typing.kill()
+	_typing = create_tween()
+	_typing.tween_property(_line, "visible_ratio", 1.0, minf(text.length() * 0.025, seconds * 0.5))
 	await get_tree().create_timer(seconds, false).timeout
 	if mine == _token:
 		hide()
@@ -52,6 +59,9 @@ func cancel() -> void:
 
 
 func _show(speaker: String, text: String, choices: String) -> void:
+	if _typing != null:
+		_typing.kill()
+	_line.visible_ratio = 1.0
 	if _option_count > 0:
 		_option_count = 0
 		picked.emit(-1)

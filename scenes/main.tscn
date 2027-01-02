@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://scripts/story/winter_night.gd" id="8_winter"]
 [ext_resource type="Script" path="res://scripts/story/later_acts.gd" id="9_later"]
 
+[ext_resource type="Script" path="res://scripts/ui/polish.gd" id="10_polish"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.06, 0.08, 0.12, 1)
@@ -52,3 +54,6 @@ script = ExtResource("8_winter")
 
 [node name="LaterActs" type="Node3D" parent="Story"]
 script = ExtResource("9_later")
+
+[node name="Polish" type="CanvasLayer" parent="."]
+script = ExtResource("10_polish")
