@@ -1,0 +1,96 @@
+From 06344c5bbc1ef74b7bb6edaea82f8058a848d116 Mon Sep 17 00:00:00 2001
+From: "Ryan Gabriel A. Santos" <ryangabrielsantos02@gmail.com>
+Date: Sat, 2 Jan 2027 04:55:53 +0000
+Subject: [PATCH] Add Silent Night props and snow to the scene; fix hiding
+ question after a lure
+
+---
+ scenes/main.tscn                 |  4 ++++
+ scripts/entities/santa_killer.gd |  4 ++++
+ scripts/story/winter_night.gd    | 13 ++++++++-----
+ 3 files changed, 16 insertions(+), 5 deletions(-)
+
+diff --git a/scenes/main.tscn b/scenes/main.tscn
+index c6f2140..bb28d4b 100644
+--- a/scenes/main.tscn
++++ b/scenes/main.tscn
+@@ -7,6 +7,7 @@
+ [ext_resource type="Script" uid="uid://ckj0sk6pr0ae8" path="res://scripts/story/santa_event.gd" id="5_santa"]
+ [ext_resource type="Script" uid="uid://da2no12oyqlim" path="res://scripts/story/intro_event.gd" id="6_intro"]
+ [ext_resource type="Script" uid="uid://dvu1tn5lr5hr3" path="res://scripts/story/tick.gd" id="7_tick"]
++[ext_resource type="Script" path="res://scripts/story/winter_night.gd" id="8_winter"]
+ 
+ [sub_resource type="Environment" id="env"]
+ background_mode = 1
+@@ -38,3 +39,6 @@ script = ExtResource("6_intro")
+ 
+ [node name="Tick" type="Node" parent="Story" unique_id=230357223]
+ script = ExtResource("7_tick")
++
++[node name="WinterNight" type="Node3D" parent="Story"]
++script = ExtResource("8_winter")
+diff --git a/scripts/entities/santa_killer.gd b/scripts/entities/santa_killer.gd
+index 4f23997..1e27aec 100644
+--- a/scripts/entities/santa_killer.gd
++++ b/scripts/entities/santa_killer.gd
+@@ -310,6 +310,10 @@ func _ask() -> void:
+ 	var answer: int = await dialogue.choose("Santa", question[0], ["Yes.", "No.", "(Stay silent)"], answer_time)
+ 	if _done or Game.stage != Game.Stage.SEARCH:
+ 		return
++	# A noise pulled him away mid-question: he leaves without looking inside.
++	if state != State.SEARCH:
++		_asking = false
++		return
+ 	if not _player.is_hidden:
+ 		_asking = false
+ 		start_chase(0.0)
+diff --git a/scripts/story/winter_night.gd b/scripts/story/winter_night.gd
+index 2c55fd2..7dacfce 100644
+--- a/scripts/story/winter_night.gd
++++ b/scripts/story/winter_night.gd
+@@ -3,10 +3,10 @@ extends Node3D
+ ##  - the Silent Night props, placed by testing the real house with rays and shape queries,
+ ##  - the window glass made see-through,
+ ##  - snow falling over the whole town, but never inside the house.
+-## The props load from res://assets/silentnight/models/<name>/<name>.glb. Without them the
++## The props load from res://assets/silentnight/<name>/<name>.glb. Without them the
+ ## props are simply skipped; the snow and the glass still work.
+ 
+-const PACK: String = "res://assets/silentnight/models/%s/%s.glb"
++const PACK: String = "res://assets/silentnight/%s/%s.glb"
+ const UP: Vector3 = Vector3.UP
+ 
+ @export_group("Snow")
+@@ -83,8 +83,8 @@ func _decor() -> void:
+ 			if around != Vector3.INF:
+ 				_place("gift_box_torn", around, randf() * TAU, false)
+ 		if tree == null:
+-			push_warning("Silent Night models not found in res://assets/silentnight/models")
+-	var sign_pos: Vector3 = _wall_point(living, 1.9, 7.0)
++			push_warning("Silent Night models not found in res://assets/silentnight")
++	var sign_pos: Vector3 = _wall_point(living, 2.6, 7.0)
+ 	if sign_pos != Vector3.INF:
+ 		var normal: Vector3 = _last_normal
+ 		var sign_node := _place("sign_noel_neon", sign_pos + normal * 0.06, 0.0, false)
+@@ -109,7 +109,7 @@ func _decor() -> void:
+ 	_wreath()
+ 
+ 	# The street: two candy-cane lamps and the snowman in the front yard.
+-	for x: float in [snowman_start.x - 7.0, snowman_start.x + 7.0]:
++	for x: float in [snowman_start.x - 7.0, snowman_start.x + 4.0]:
+ 		var lamp := _place("lamppost_candy_cane", Vector3(x, 0.0, snowman_start.z + 1.0), PI, false)
+ 		if lamp != null:
+ 			_outside_light(Vector3(x, 2.7, snowman_start.z + 0.4))
+@@ -267,6 +267,9 @@ func _wall_point(center: Vector3, height: float, max_range: float) -> Vector3:
+ 		var hit: Dictionary = _ray(from, from + dir * max_range)
+ 		if hit.is_empty() or absf(hit["normal"].y) > 0.3:
+ 			continue
++		# Windows have no collision, so a ray can leave the house: skip those walls.
++		if not Rect2(house_min, house_max - house_min).has_point(Vector2(hit["position"].x, hit["position"].z)):
++			continue
+ 		var d: float = from.distance_to(hit["position"])
+ 		if d > best_d and d > 2.0:
+ 			best_d = d
+-- 
+2.43.0
+

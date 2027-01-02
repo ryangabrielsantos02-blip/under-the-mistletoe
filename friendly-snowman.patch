@@ -1,0 +1,161 @@
+From d4ec563dfa7da2e502eeddfd4fb7dba705a862aa Mon Sep 17 00:00:00 2001
+From: "Ryan Gabriel A. Santos" <ryangabrielsantos02@gmail.com>
+Date: Sat, 2 Jan 2027 05:16:41 +0000
+Subject: [PATCH] Remove the NOEL sign; keep the snowman friendly until the
+ blackout
+
+---
+ scripts/story/winter_night.gd | 99 +++++++++++++++++++++--------------
+ 1 file changed, 61 insertions(+), 38 deletions(-)
+
+diff --git a/scripts/story/winter_night.gd b/scripts/story/winter_night.gd
+index 7dacfce..b20f870 100644
+--- a/scripts/story/winter_night.gd
++++ b/scripts/story/winter_night.gd
+@@ -20,13 +20,14 @@ const UP: Vector3 = Vector3.UP
+ @export_group("Glass")
+ @export var glass_color: Color = Color(0.55, 0.65, 0.8, 0.16)
+ 
+-@export_group("Evil snowman")
++@export_group("Snowman")
+ @export var snowman_start: Vector3 = Vector3(9.5, 0.0, 7.0)      # front yard
+ @export var snowman_step: float = 1.3                            # closer each night
+ @export var snowman_closest_z: float = 2.0
+ 
+ var _flames: Array[OmniLight3D] = []
+ var _snowman: Node3D
++var _friendly: Node3D   # stands there until the scary part
+ var _doors: Array[Node3D] = []
+ 
+ 
+@@ -84,14 +85,6 @@ func _decor() -> void:
+ 				_place("gift_box_torn", around, randf() * TAU, false)
+ 		if tree == null:
+ 			push_warning("Silent Night models not found in res://assets/silentnight")
+-	var sign_pos: Vector3 = _wall_point(living, 2.6, 7.0)
+-	if sign_pos != Vector3.INF:
+-		var normal: Vector3 = _last_normal
+-		var sign_node := _place("sign_noel_neon", sign_pos + normal * 0.06, 0.0, false)
+-		if sign_node != null:
+-			sign_node.basis = Basis.looking_at(-normal, UP)
+-			_light(sign_pos + normal * 0.7, Color(1.0, 0.15, 0.2), 0.6, 3.5)
+-
+ 	# Dining room: candles on the table, found by dropping a ray onto whatever is highest.
+ 	var dining: Vector3 = _anchor("Dining")
+ 	var table: Dictionary = _ray(Vector3(dining.x, 2.4, dining.z), Vector3(dining.x, 0.2, dining.z))
+@@ -117,16 +110,69 @@ func _decor() -> void:
+ 	if _snowman != null:
+ 		_snowman.basis = Basis.looking_at(Vector3(0, 0, 1), UP)   # faces the house
+ 		_move_snowman()
++	_friendly = _friendly_snowman()
++	_friendly.position = snowman_start
++	add_child(_friendly)
++	_update_snowman()
+ 
+ 
+-func _on_stage_changed(stage: int) -> void:
+-	if stage == Game.Stage.INTRO:
+-		_move_snowman()
+-	elif stage == Game.Stage.SEARCH:
+-		_move_snowman()
++func _on_stage_changed(_stage: int) -> void:
++	_update_snowman()
+ 
+ 
+-## He is a little closer every night.
++## An ordinary snowman until the blackout, then the evil one takes its place.
++func _update_snowman() -> void:
++	var scary: bool = Game.stage >= Game.Stage.BLACKOUT
++	if _snowman != null:
++		_snowman.visible = scary
++		_move_snowman()
++	if _friendly != null:
++		_friendly.visible = not scary
++
++
++## Three snowballs, coal eyes, a carrot nose and a red scarf. Faces -Z, toward the house.
++func _friendly_snowman() -> Node3D:
++	var root := Node3D.new()
++	var white := Color(0.88, 0.9, 0.95)
++	var coal := Color(0.04, 0.04, 0.05)
++	for ball: Array in [[0.5, 0.45], [0.36, 1.12], [0.25, 1.62]]:   # radius, height
++		var sphere := SphereMesh.new()
++		sphere.radius = ball[0]
++		sphere.height = ball[0] * 2.0
++		sphere.radial_segments = 10
++		sphere.rings = 6
++		_part(root, sphere, Vector3(0, ball[1], 0), white)
++	for x: float in [-0.08, 0.08]:
++		var eye := BoxMesh.new()
++		eye.size = Vector3(0.05, 0.05, 0.05)
++		_part(root, eye, Vector3(x, 1.69, -0.24), coal)
++	var nose := CylinderMesh.new()
++	nose.top_radius = 0.0
++	nose.bottom_radius = 0.045
++	nose.height = 0.22
++	nose.radial_segments = 6
++	_part(root, nose, Vector3(0, 1.61, -0.34), Color(0.95, 0.45, 0.1)).rotation.x = -PI / 2.0
++	var scarf := CylinderMesh.new()
++	scarf.top_radius = 0.23
++	scarf.bottom_radius = 0.26
++	scarf.height = 0.1
++	scarf.radial_segments = 10
++	_part(root, scarf, Vector3(0, 1.41, 0), Color(0.75, 0.08, 0.1))
++	return root
++
++
++func _part(root: Node3D, mesh: PrimitiveMesh, pos: Vector3, color: Color) -> MeshInstance3D:
++	var material := StandardMaterial3D.new()
++	material.albedo_color = color
++	mesh.material = material
++	var instance := MeshInstance3D.new()
++	instance.mesh = mesh
++	instance.position = pos
++	root.add_child(instance)
++	return instance
++
++
++## The evil one is a little closer every night.
+ func _move_snowman() -> void:
+ 	if _snowman == null:
+ 		return
+@@ -200,9 +246,6 @@ func _snow() -> void:
+ 
+ # ------------------------------------------------------------------ helpers
+ 
+-var _last_normal: Vector3 = Vector3.ZERO
+-
+-
+ func _anchor(light_name: String) -> Vector3:
+ 	var light := get_node_or_null("../../House/Lights/" + light_name) as Node3D
+ 	if light == null:
+@@ -258,26 +301,6 @@ func _near_door(p: Vector3) -> bool:
+ 	return false
+ 
+ 
+-## The wall in the farthest direction (within max_range) from a point at a given height.
+-func _wall_point(center: Vector3, height: float, max_range: float) -> Vector3:
+-	var best: Vector3 = Vector3.INF
+-	var best_d: float = 0.0
+-	for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+-		var from: Vector3 = Vector3(center.x, center.y + height, center.z)
+-		var hit: Dictionary = _ray(from, from + dir * max_range)
+-		if hit.is_empty() or absf(hit["normal"].y) > 0.3:
+-			continue
+-		# Windows have no collision, so a ray can leave the house: skip those walls.
+-		if not Rect2(house_min, house_max - house_min).has_point(Vector2(hit["position"].x, hit["position"].z)):
+-			continue
+-		var d: float = from.distance_to(hit["position"])
+-		if d > best_d and d > 2.0:
+-			best_d = d
+-			best = hit["position"]
+-			_last_normal = hit["normal"]
+-	return best
+-
+-
+ func _place(model_name: String, pos: Vector3, yaw: float, solid: bool) -> Node3D:
+ 	var path: String = PACK % [model_name, model_name]
+ 	if not ResourceLoader.exists(path):
+-- 
+2.43.0
+
