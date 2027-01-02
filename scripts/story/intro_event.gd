@@ -1,5 +1,5 @@
 extends Node3D
-## Act 1, scene 1: the date stamp, then texting Mom on the phone. Enter skips.
+## Act 1, scene 1: the date stamp, waking in bed, then texting Mom. Enter skips.
 
 const STAMP: String = "DECEMBER 24  -  11:15 PM"
 const PHONE := preload("res://scripts/ui/phone.gd")
@@ -8,11 +8,19 @@ const LIGHT_UP: AudioStream = preload("res://assets/audio/sfx/light_up.ogg")
 const MESSAGE: AudioStream = preload("res://assets/audio/sfx/phone_message.ogg")
 const SEND: AudioStream = preload("res://assets/audio/sfx/phone_send.ogg")
 
+# The child's bedroom.
+const BED_POSITION := Vector3(8.3, 4.25, -1.9)  # under the head, at floor height
+const BED_EYE: float = 1.2
+const BEDSIDE := Vector3(8.8, 4.3, -4.0)        # where the child stands up
+const NIGHTSTAND := Vector3(7.65, 5.44, -3.35)  # the phone, on top of the drawers
+
 @export var buzz_sound: AudioStream
 
 var _layer: CanvasLayer
 var _phone: PHONE = null
 var _audio: AudioStreamPlayer = AudioStreamPlayer.new()
+var _handset: Interactable = null  # the phone on the nightstand
+var _in_bed: bool = false
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
 @onready var _dialogue: Control = get_tree().get_first_node_in_group("dialogue")
@@ -31,37 +39,102 @@ func _ready() -> void:
 
 func _start() -> void:
 	Game.set_stage(Game.Stage.INTRO)
-	_player.frozen = true
-	_player.rotation.y = -PI / 2.0  # toward the living room
+	_lie_down()
 	await _stamp()
 	if Game.stage != Game.Stage.INTRO:
 		return
-	_play(buzz_sound if buzz_sound != null else VIBRATE)
-	await _wait(1.2)
+	_build_handset()
+	get_tree().call_group("hud_info", "set_goal", "Pick up your phone\n[Enter] Skip")
+	_buzz()
+	await _handset.interacted
 	if Game.stage != Game.Stage.INTRO:
 		return
+	_remove_handset()
+	get_tree().call_group("hud_info", "set_goal", "")
 	_play(LIGHT_UP)
 	_phone = PHONE.new()
 	add_child(_phone)
-	await _wait(0.8)
+	_phone.add_message("Hey, highway's completely iced over so Dad and I are staying at a motel until morning.")
+	_phone.add_message("Lock up, turn off the porch lights, and get some sleep before midnight.")
+	await _phone.chat_opened
+	if Game.stage != Game.Stage.INTRO:
+		return
 
-	await _mom("Hey, highway's completely iced over so Dad and I are staying at a motel until morning.")
-	await _mom("Lock up, turn off the porch lights, and get some sleep before midnight.")
 	var first: int = await _reply(["Okay. Drive safe, love you.",
 		"Seriously? On Christmas Eve?", "Can I at least stay up?"])
 	await _mom(["Love you too. You're the best.",
 		"I know, sweetie. We'll make it up to you tomorrow.",
 		"Not past midnight. Santa won't come if you're awake."][first])
-	await _mom("Put the dishes away too, please?")
+	await _mom("Do a few chores before bed? Dishes, laundry, the table and the trash.")
 	await _reply(["On it.", "Fine, fine.", "Only if there are cookies."])
 	await _mom("Merry Christmas Eve, love you!")
 	await _wait(1.5)
 	if Game.stage != Game.Stage.INTRO:
 		return
 	_close_phone()
-	await _dialogue.say("You", "Forty-five minutes till Christmas and I'm stuck locking up by myself. Let's just get this over with.", 4.5)
+	await _dialogue.say("You", "Home alone on Christmas Eve. Okay, let's get these chores done.", 3.5)
+	if Game.stage != Game.Stage.INTRO:
+		return
+	await _get_up()
 	if Game.stage == Game.Stage.INTRO:
 		Game.set_stage(Game.Stage.CHORES)
+
+
+func _lie_down() -> void:
+	_in_bed = true
+	_player.frozen = true
+	_player.global_position = BED_POSITION
+	_player.rotation.y = -PI / 2.0  # feet toward the far end of the bed
+	var head := _player.get_node("Head") as Node3D
+	head.position.y = BED_EYE
+	head.rotation.x = 1.0  # looking up at the ceiling
+
+
+func _get_up() -> void:
+	var head := _player.get_node("Head") as Node3D
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(head, "rotation:x", 0.0, 1.2)
+	tween.tween_property(_player, "global_position", BEDSIDE, 1.6)
+	await tween.finished
+
+
+func _build_handset() -> void:
+	_handset = Interactable.new()
+	_handset.name = "Handset"
+	_handset.prompt_text = "Pick up your phone"
+	_handset.position = NIGHTSTAND
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.6, 0.25, 0.6)
+	shape.shape = box
+	_handset.add_child(shape)
+	for part: Array in [[Vector3(0.18, 0.03, 0.34), 0.0, Color(0.05, 0.05, 0.07)],
+			[Vector3(0.15, 0.005, 0.3), 0.018, Color(0.55, 0.75, 1.0)]]:
+		var mesh := BoxMesh.new()
+		mesh.size = part[0]
+		var material := StandardMaterial3D.new()
+		material.albedo_color = part[2]
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mesh.material = material
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.position.y = part[1]
+		_handset.add_child(instance)
+	add_child(_handset)
+
+
+## Buzzes until it is picked up.
+func _buzz() -> void:
+	var handset: Interactable = _handset
+	while Game.stage == Game.Stage.INTRO and handset == _handset and _handset != null:
+		_play(buzz_sound if buzz_sound != null else VIBRATE)
+		await _wait(3.0)
+
+
+func _remove_handset() -> void:
+	if _handset != null:
+		_handset.queue_free()
+		_handset = null
 
 
 ## A message from Mom, after a moment of typing. Does nothing once skipped.
@@ -143,9 +216,20 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_stage_changed(stage: int) -> void:
 	if stage != Game.Stage.INTRO:
 		_close_phone()
-	if stage == Game.Stage.INTRO or _layer == null:
+		_remove_handset()
+	if stage == Game.Stage.INTRO:
 		return
-	_layer.queue_free()
-	_layer = null
+	if _layer != null:
+		_layer.queue_free()
+		_layer = null
+	if not _in_bed:
+		return
+	_in_bed = false
+	# Skipped or jumped past: stand the child up. The front door visit places them itself.
+	var head := _player.get_node("Head") as Node3D
+	head.position.y = _player.STAND_EYE
+	head.rotation.x = 0.0
 	if stage != Game.Stage.SANTA:
+		if _player.global_position.distance_to(BEDSIDE) > 0.2:
+			_player.global_position = BEDSIDE
 		_player.frozen = false

@@ -99,40 +99,9 @@ const MUSIC_BOXES: Array[Vector3] = [
 ]
 
 
-## Small wrong things as the list gets shorter: after this many chores, a sound from
-## somewhere the child is not, and what they tell themselves about it.
-const UNEASE: Dictionary = {
-	2: {"sound": preload("res://assets/audio/sfx/far_dishes.ogg"), "pos": Vector3(13.8, 1.2, -16.0),
-		"line": "...Did something move in the kitchen? Probably the plates settling."},
-	4: {"sound": preload("res://assets/audio/sfx/footstep_2.ogg"), "pos": Vector3(10.0, 5.0, -8.0),
-		"line": "Was that upstairs? ...No. Old house. It does that."},
-	5: {"sound": preload("res://assets/audio/sfx/door_close.ogg"), "pos": Vector3(10.0, 5.0, -3.0),
-		"line": "Okay. I know I didn't leave a door open up there."},
-}
-
-
 func _ready() -> void:
 	for data in CHORES:
 		_build(data)
-	Game.task_completed.connect(_on_task_completed)
-
-
-func _on_task_completed(_task_id: String) -> void:
-	var count: int = Game.done_tasks.size()
-	if not UNEASE.has(count):
-		return
-	await get_tree().create_timer(1.5, false).timeout
-	if Game.stage != Game.Stage.CHORES:
-		return
-	var beat: Dictionary = UNEASE[count]
-	var audio := AudioStreamPlayer3D.new()
-	audio.stream = beat["sound"]
-	audio.position = beat["pos"]
-	audio.unit_size = 8.0
-	add_child(audio)
-	audio.play()
-	audio.finished.connect(audio.queue_free)
-	get_tree().call_group("dialogue", "say", "You", beat["line"], 3.5)
 
 
 ## For the later acts, once their positions fit the new house.
@@ -191,8 +160,7 @@ func _build(data: Dictionary) -> void:
 	chore.result = result
 
 	chore.done_sound = {"back_door": Synth.rattle(), "porch": preload("res://assets/audio/sfx/light_switch.ogg"),
-		"dishes": preload("res://assets/audio/sfx/far_dishes.ogg"),
-		"table": preload("res://assets/audio/sfx/far_dishes.ogg")}.get(id)
+		"dishes": preload("res://assets/audio/sfx/far_dishes.ogg")}.get(id)
 	# A floating hint, seen through walls until the chore is done.
 	var marker := Label3D.new()
 	marker.text = data["prompt"] + "\nv"
