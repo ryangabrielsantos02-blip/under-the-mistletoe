@@ -124,17 +124,11 @@ func _visit() -> void:
 	await _dialogue.say(STRANGER, "(His head tilts too far to one side.) Don't worry about the door. See you soon.", 4.0)
 
 	# He steps back into the dark, then the door slams and locks itself.
+	_pose("walk_backward")
 	var step := create_tween()
-	if _anims != null and _anims.has_animation("custom/run"):
-		# He turns and sprints off.
-		_santa.rotation.y = 0.0
-			_pose("run")
-		step.tween_property(_santa, "position:z", _santa.position.z + 6.0, 1.3)
-	else:
-		step.tween_property(_santa, "position:z", _santa.position.z + 3.0, 2.0)
+	step.tween_property(_santa, "position:z", _santa.position.z + 3.5, 3.5)
 	await step.finished
 	_santa.hide()
-	_santa.rotation.y = PI
 	_front_door.close_and_lock(0.15)
 	_play(door_close_sound if door_close_sound != null else preload("res://assets/audio/sfx/door_close.ogg"))
 	await get_tree().create_timer(1.5, false).timeout
@@ -225,7 +219,7 @@ func _peek() -> void:
 	await get_tree().create_timer(0.8, false).timeout
 
 	# He backs off, head tilting, while the camera creeps toward him.
-	_pose("back")
+	_pose("walk_backward")
 	var retreat := create_tween().set_parallel()
 	retreat.tween_property(_santa, "global_position", at.call(0.6, 1.7, 0.0), 2.5)
 	retreat.tween_property(camera, "global_position", at.call(0.75, -0.6, 1.85), 3.5)
@@ -249,14 +243,14 @@ func _turn_scary() -> void:
 				mesh.set_surface_override_material(surface, material)
 
 
-## Animations you add as assets/characters/anims/idle.fbx, run.fbx, grab.fbx and back.fbx.
+## Animations you add as assets/characters/anims/idle.fbx, grab.fbx and walk_backward.fbx.
 func _load_anims(model: Node3D) -> void:
 	var players: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		return
 	_anims = players[0] as AnimationPlayer
 	var library := AnimationLibrary.new()
-	for anim_name: String in ["idle", "run", "grab", "back"]:
+	for anim_name: String in ["idle", "grab", "walk_backward"]:
 		var path: String = "res://assets/characters/anims/%s.fbx" % anim_name
 		if not ResourceLoader.exists(path):
 			continue
@@ -301,7 +295,7 @@ func _pose(anim_name: String) -> void:
 			direction = Vector3(0.1, -0.1, -1.0)  # reaching into the house
 		_aim("mixamorig_%sArm" % side, "mixamorig_%sForeArm" % side, direction)
 		_aim("mixamorig_%sForeArm" % side, "mixamorig_%sHand" % side, direction)
-	var neck: float = 0.25 if anim_name == "back" else 0.0
+	var neck: float = 0.25 if anim_name == "walk_backward" else 0.0
 	_aim("mixamorig_Neck", "mixamorig_Head", Vector3(neck, 1.0, 0.0))
 
 
