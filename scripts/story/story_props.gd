@@ -3,16 +3,12 @@ extends Node3D
 ## Block shapes for now; the Christmas models replace them later.
 
 const CHORES: Array[Dictionary] = [
-	{"id": "table", "prompt": "Set the table", "pos": Vector3(-7.0, 0.8, -6.5),
-		"hit": Vector3(1.6, 0.2, 1.0)},
-	{"id": "cookies", "prompt": "Put out cookies", "pos": Vector3(0.0, 0.7, 5.8),
-		"hit": Vector3(0.6, 0.2, 0.6)},
-	{"id": "mistletoe_1", "prompt": "Hang mistletoe", "pos": Vector3(-7.0, 2.1, 5.0),
-		"hit": Vector3(0.5, 0.5, 0.5)},
-	{"id": "mistletoe_2", "prompt": "Hang mistletoe", "pos": Vector3(2.0, 2.1, -4.6),
-		"hit": Vector3(0.5, 0.5, 0.5)},
-	{"id": "mistletoe_3", "prompt": "Hang mistletoe", "pos": Vector3(7.0, 6.1, 6.5),
-		"hit": Vector3(0.5, 0.5, 0.5)},
+	{"id": "back_door", "prompt": "Lock the back door", "pos": Vector3(3.46, 1.2, -17.4),
+		"hit": Vector3(1.2, 2.4, 0.1)},
+	{"id": "porch", "prompt": "Turn off the porch light", "pos": Vector3(6.6, 1.6, -2.4),
+		"hit": Vector3(0.4, 0.35, 0.15)},
+	{"id": "dishes", "prompt": "Put away the dishes", "pos": Vector3(13.8, 1.15, -16.9),
+		"hit": Vector3(0.9, 0.4, 0.6)},
 ]
 
 ## offset = where the child's feet go while hidden, facing = which way they look.
@@ -155,23 +151,9 @@ func _build(data: Dictionary) -> void:
 	chore.add_child(result)
 	chore.result = result
 
-	if id == "table":
-		chore.add_child(_mesh(Vector3(1.6, 0.1, 1.0), Vector3.ZERO, Color(0.4, 0.25, 0.12)))
-		chore.add_child(_mesh(Vector3(0.15, 0.75, 0.15), Vector3(0, -0.42, 0), Color(0.3, 0.18, 0.1)))
-		for x: float in [-0.45, 0.45]:
-			result.add_child(_mesh(Vector3(0.35, 0.03, 0.35), Vector3(x, 0.07, 0), Color.WHITE))
-	elif id == "cookies":
-		chore.add_child(_mesh(Vector3(0.6, 0.7, 0.6), Vector3(0, -0.35, 0), Color(0.3, 0.18, 0.1)))
-		chore.add_child(_mesh(Vector3(0.4, 0.03, 0.4), Vector3(0, 0.02, 0), Color.WHITE))
-		for x: float in [-0.1, 0.1]:
-			result.add_child(_mesh(Vector3(0.14, 0.04, 0.14), Vector3(x, 0.06, 0), Color(0.7, 0.45, 0.2)))
-	else:
-		# A hook and string, so the empty spot can be found.
-		var top: float = 3.8 - fmod(pos.y, 4.0)
-		chore.add_child(_mesh(Vector3(0.02, top, 0.02), Vector3(0, top / 2.0, 0), Color(0.7, 0.1, 0.1)))
-		result.add_child(_mesh(Vector3(0.3, 0.2, 0.3), Vector3.ZERO, Color(0.15, 0.55, 0.2)))
-		result.add_child(_mesh(Vector3(0.08, 0.08, 0.08), Vector3(0, -0.14, 0), Color.WHITE))
-		result.add_child(MistletoeSpot.new())
+	# The model already has the door, switch and plates, so these are only hit boxes.
+	if id == "porch":
+		chore.interacted.connect(func() -> void: (get_node("../../House/Lights/Porch") as Light3D).hide())
 	add_child(chore)
 
 

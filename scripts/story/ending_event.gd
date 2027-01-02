@@ -23,7 +23,9 @@ var _done: bool = false
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
 @onready var _dialogue: Control = get_tree().get_first_node_in_group("dialogue")
 @onready var _yule: Node3D = get_node("../../Santa")
-@onready var _front_door: Door = get_node("../../House/Doors/Door_1")
+var _front_door: Door:
+	get:
+		return get_node_or_null("../../House/Doors/Door") as Door
 
 
 func _ready() -> void:

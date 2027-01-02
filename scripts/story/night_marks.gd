@@ -27,4 +27,6 @@ func _ready() -> void:
 	bauble.position = Vector3(10.7, 4.62, -3.8)
 	add_child(bauble)
 	# And your door, which was shut.
-	(get_node("../../House/Doors/Door_21") as Door).open_to.call_deferred(40.0, 4.0)
+	var door := get_node_or_null("../../House/Doors/Door_006") as Door
+	if door != null:
+		door.open_to.call_deferred(40.0, 4.0)

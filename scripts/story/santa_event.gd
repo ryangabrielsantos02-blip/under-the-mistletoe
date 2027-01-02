@@ -1,14 +1,14 @@
 extends Node3D
-## Runs the first act: parents leave, chores, doorbell, the stranger at the door.
+## Runs the rest of act 1: chores, the knock, the stranger at the door.
 
-const STRANGER: String = "Stranger"
+const STRANGER: String = "Stranger Santa"
 
 @export var santa_model: PackedScene  # leave empty for the red placeholder
 @export var seconds_per_game_minute: float = 6.0
-@export var latest_chore_time: int = 20 * 60 + 15  # the clock waits here until chores are done
+@export var latest_chore_time: int = 23 * 60 + 27  # the clock waits here until chores are done
 
 @export_group("Sounds")
-@export var doorbell_sound: AudioStream
+@export var knock_sound: AudioStream
 @export var santa_voice_sound: AudioStream
 @export var door_close_sound: AudioStream
 
@@ -20,7 +20,9 @@ var _visiting: bool = false
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
 @onready var _dialogue: Control = get_tree().get_first_node_in_group("dialogue")
-@onready var _front_door: Door = get_node("../../House/Doors/Door_1")
+var _front_door: Door:
+	get:
+		return get_node_or_null("../../House/Doors/Door") as Door
 
 
 func _ready() -> void:
@@ -54,19 +56,15 @@ func _on_stage_changed(stage: int) -> void:
 func update_goal() -> void:
 	var goal: String = ""
 	if Game.stage == Game.Stage.CHORES:
-		var hung: int = 0
-		for id in Game.done_tasks:
-			if id.begins_with("mistletoe"):
-				hung += 1
+		var chores: Dictionary = {"back_door": "Lock the back door",
+			"porch": "Turn off the porch light", "dishes": "Put away the dishes"}
 		var lines: PackedStringArray = []
-		lines.append("Mistletoe %d/%d" % [hung, Game.required_mistletoe()])
-		if not "table" in Game.done_tasks:
-			lines.append("Set the table")
-		if not "cookies" in Game.done_tasks:
-			lines.append("Put out cookies")
+		for id: String in chores:
+			if not id in Game.done_tasks:
+				lines.append(chores[id])
 		goal = "\n".join(lines)
 	elif Game.stage == Game.Stage.DOORBELL:
-		goal = "Answer the door"
+		goal = "Answer the front door"
 	elif Game.stage == Game.Stage.BLACKOUT:
 		goal = "Try the phone\n[F] Flashlight"
 	elif Game.stage == Game.Stage.SEARCH:
@@ -79,70 +77,71 @@ func update_goal() -> void:
 
 
 func _ring() -> void:
+	Game.set_clock(23 * 60 + 28)
 	await get_tree().create_timer(2.0, false).timeout
+	var said: bool = false
 	while Game.stage == Game.Stage.DOORBELL:
-		_play(doorbell_sound)
-		await _dialogue.say("", "*DING DONG*", 2.0)
-		await get_tree().create_timer(3.0, false).timeout
+		_play(knock_sound if knock_sound != null else Synth.knock())
+		await _dialogue.say("", "THUD... THUD... THUD.", 2.5)
+		if not said and Game.stage == Game.Stage.DOORBELL:
+			said = true
+			await _dialogue.say("You", "Who's knocking at almost midnight? Probably some guy coming back from a party.", 4.0)
+		await get_tree().create_timer(4.0, false).timeout
 
 
 func _visit() -> void:
 	if _visiting:
 		return
 	_visiting = true
+	Game.set_clock(23 * 60 + 30)
 	_player.frozen = true
-	_player.global_position = Vector3(-16.6, 0.0, 3.0)
-	_player.rotation.y = PI / 2.0  # face the front door
+	_player.global_position = Vector3(5.6, 0.05, -3.6)
+	_player.rotation.y = PI  # face the front door
+	(_player.get_node("Head") as Node3D).rotation.x = 0.0
 	_santa.show()
-	_front_door.open_to(-95.0, 1.2)
+	_front_door.open_away_from(_player.global_position)
 	_play(santa_voice_sound)
 
 	if not Game.past_answers.is_empty():
-		var quotes: Dictionary = {
-			"yes": "Last time you told me you were all alone.",
-			"no": "Last time you told me you weren't alone. You were.",
-			"silent": "Last time you wouldn't say a word.",
-		}
-		await _dialogue.say(STRANGER, quotes[Game.past_answers.back()], 3.0)
 		await _dialogue.say(STRANGER, "That makes %d nights." % (Game.loop + 1), 2.5)
+	await _dialogue.say(STRANGER, "Ho... ho... ho. Almost midnight, isn't it? Cutting it close to see if you made the nice list...", 4.5)
+	await _dialogue.say("You", "What the hell... Is this guy drunk?", 2.5)
+	var first: int = await _dialogue.choose(STRANGER, "...",
+		["Bro, it's almost 12. You got the wrong house. Leave.",
+		"My parents aren't home. I'm not opening the door.", "(Stay silent)"])
+	Game.santa_answer = ["no", "yes", "silent"][first]
+	var replies: Array[String] = [
+		"Wrong house? No, no... my list never gets the address wrong.",
+		"Oh, I know they're not home. I watched their taillights fade down the road.",
+		"Quiet type, huh? You don't need to talk. I already know everything about you.",
+	]
+	await _dialogue.say(STRANGER, replies[first], 4.0)
+	await _dialogue.choose(STRANGER, "Tell me... have you been good this year? Good enough to stay out from under the mistletoe?",
+		["I'm calling the cops right now.", "Get off my porch, man."])
+	await _dialogue.say(STRANGER, "(His head tilts too far to one side.) Don't worry about the door. See you soon.", 4.0)
 
-	var alone: int = await _dialogue.choose(STRANGER, "Ho... ho. Are you home alone?",
-		["Yes.", "No.", "(Say nothing)"])
-	Game.santa_answer = ["yes", "no", "silent"][alone]
-	await _dialogue.choose(STRANGER, "What time do your parents come home?",
-		["Nine o'clock.", "Any minute now.", "(Say nothing)"])
-	await _dialogue.choose(STRANGER, "Have you been good?",
-		["Yes.", "I think so.", "(Say nothing)"])
-	var secret: bool = Game.earned_secret()
-	if secret:
-		await _dialogue.say(STRANGER, "You told me the truth. Every night.", 3.5)
-		await _dialogue.say(STRANGER, "And you kept every sprig. Merry Christmas.", 3.5)
-	else:
-		await _dialogue.say(STRANGER, "...Mistletoe. Keep it close.", 3.5)
-
-	_play(door_close_sound)
-	_front_door.close_and_lock(1.0)
-	await get_tree().create_timer(1.2, false).timeout
+	# He steps back into the dark, then the door slams and locks itself.
+	var step := create_tween()
+	step.tween_property(_santa, "position:z", _santa.position.z + 3.0, 2.0)
+	await step.finished
 	_santa.hide()
-	if secret:
-		Game.secret_ending = true
-		Game.set_stage(Game.Stage.ENDING)
-		return
+	_front_door.close_and_lock(0.15)
+	_play(door_close_sound if door_close_sound != null else Synth.knock())
+	await get_tree().create_timer(1.5, false).timeout
 	_player.frozen = false
-	await get_tree().create_timer(3.0, false).timeout
-	_visiting = false
-	if Game.stage == Game.Stage.SANTA:
-		Game.set_stage(Game.Stage.BLACKOUT)
+	await _dialogue.say("You", "Okay, yeah, that guy was definitely tweaking... Let me check the windows just in case.", 4.0)
+	# Act 2 starts from here.
+	get_tree().call_group("hud_info", "set_goal", "Check the windows\n(End of Act 1)")
 
 
 func _build_answer_door() -> void:
 	_answer = Interactable.new()
 	_answer.name = "AnswerDoor"
 	_answer.prompt_text = "Answer the door"
-	_answer.position = Vector3(-17.85, 1.2, 3.0)
+	_answer.position = Vector3(5.63, 1.2, -2.3)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.1, 2.4, 1.3)
+	box.size = Vector3(1.15, 2.4, 0.1)
 	shape.shape = box
 	_answer.add_child(shape)
 	add_child(_answer)
@@ -159,10 +158,11 @@ func _build_santa() -> void:
 		_santa.add_child(_part(Vector3(0.45, 0.45, 0.45), 1.65, Color(0.7, 0.55, 0.45)))
 		_santa.add_child(_part(Vector3(0.5, 0.3, 0.5), 2.0, Color(0.55, 0.05, 0.05)))
 	add_child(_santa)
-	_santa.position = Vector3(-19.0, 0.0, 3.0)
-	_santa.rotation.y = PI / 2.0
+	_santa.position = Vector3(5.6, 0.0, -0.7)
+	_santa.rotation.y = PI  # face into the house
 	var porch_light := OmniLight3D.new()
 	porch_light.position = Vector3(0.0, 2.2, 0.8)
+	porch_light.light_energy = 0.4
 	porch_light.light_color = Color(1.0, 0.75, 0.5)
 	porch_light.omni_range = 3.0
 	_santa.add_child(porch_light)

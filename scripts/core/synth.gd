@@ -37,6 +37,15 @@ static func tap() -> AudioStreamWAV:
 	return _wav(data)
 
 
+static func knock() -> AudioStreamWAV:
+	var data := PackedByteArray()
+	data.resize(RATE * 4)
+	for start: int in [0, RATE * 2 / 3, RATE * 4 / 3]:
+		for i in 3000:
+			data.encode_s16((start + i) * 2, int(sin(i * 0.04) * 26000.0 * pow(1.0 - i / 3000.0, 2.0)))
+	return _wav(data)
+
+
 static func _wav(data: PackedByteArray) -> AudioStreamWAV:
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS

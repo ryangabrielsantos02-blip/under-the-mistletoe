@@ -33,6 +33,8 @@ func _make_door(mesh: MeshInstance3D, doors: Node3D) -> void:
 	var door := Door.new()
 	door.name = mesh.name
 	door.transform = Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), hinge)
+	# Front and back doors stay locked; the story opens them.
+	door.is_locked = mesh.name in ["Door", "Door_009"]
 	doors.add_child(door)
 	mesh.reparent(door)
 

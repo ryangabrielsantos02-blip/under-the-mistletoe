@@ -95,7 +95,7 @@ func required_mistletoe() -> int:
 	return maxi(MAX_MISTLETOE - loop, 1)
 
 
-## Task ids: "table", "cookies", "mistletoe_1", "mistletoe_2", "mistletoe_3".
+## Task ids: "back_door", "porch", "dishes".
 func complete_task(task_id: String) -> void:
 	if task_id in done_tasks:
 		return
@@ -106,11 +106,13 @@ func complete_task(task_id: String) -> void:
 
 
 func all_tasks_done() -> bool:
-	var hung: int = 0
-	for task_id in done_tasks:
-		if task_id.begins_with("mistletoe"):
-			hung += 1
-	return "table" in done_tasks and "cookies" in done_tasks and hung >= required_mistletoe()
+	return "back_door" in done_tasks and "porch" in done_tasks and "dishes" in done_tasks
+
+
+## Story beats jump the clock to a set time.
+func set_clock(minutes: int) -> void:
+	clock_minutes = minutes
+	clock_changed.emit(clock_minutes)
 
 
 func take_globe() -> void:
