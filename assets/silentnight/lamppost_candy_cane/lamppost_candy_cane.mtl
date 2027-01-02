@@ -1,0 +1,12 @@
+newmtl lamppost_candy_cane
+Kd 1 1 1
+Ks 0 0 0
+illum 1
+map_Kd lamppost_candy_cane_albedo.png
+
+newmtl lamppost_candy_cane_glow
+Kd 1 1 1
+Ke 1 1 1
+illum 1
+map_Kd lamppost_candy_cane_albedo.png
+map_Ke lamppost_candy_cane_albedo.png

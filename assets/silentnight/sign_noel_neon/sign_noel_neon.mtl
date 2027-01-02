@@ -1,0 +1,12 @@
+newmtl sign_noel_neon
+Kd 1 1 1
+Ks 0 0 0
+illum 1
+map_Kd sign_noel_neon_albedo.png
+
+newmtl sign_noel_neon_glow
+Kd 1 1 1
+Ke 1 1 1
+illum 1
+map_Kd sign_noel_neon_albedo.png
+map_Ke sign_noel_neon_albedo.png

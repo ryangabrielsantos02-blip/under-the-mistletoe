@@ -1,0 +1,12 @@
+newmtl christmas_tree_small
+Kd 1 1 1
+Ks 0 0 0
+illum 1
+map_Kd christmas_tree_small_albedo.png
+
+newmtl christmas_tree_small_glow
+Kd 1 1 1
+Ke 1 1 1
+illum 1
+map_Kd christmas_tree_small_albedo.png
+map_Ke christmas_tree_small_albedo.png
