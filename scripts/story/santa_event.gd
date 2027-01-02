@@ -19,6 +19,9 @@ var _answer: Interactable
 var _audio: AudioStreamPlayer = AudioStreamPlayer.new()
 var _minute_timer: float = 0.0
 var _visiting: bool = false
+var _skeleton: Skeleton3D
+var _anims: AnimationPlayer
+var _grin: Node3D
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
 @onready var _dialogue: Control = get_tree().get_first_node_in_group("dialogue")
@@ -100,9 +103,7 @@ func _visit() -> void:
 	_player.global_position = Vector3(5.6, 0.05, -3.6)
 	_player.rotation.y = PI  # face the front door
 	(_player.get_node("Head") as Node3D).rotation.x = 0.0
-	_santa.show()
-	_front_door.open_away_from(_player.global_position)
-	_play(santa_voice_sound if santa_voice_sound != null else Synth.drone())
+	await _peek()
 
 	if not Game.past_answers.is_empty():
 		await _dialogue.say(STRANGER, "That makes %d nights." % (Game.loop + 1), 2.5)
@@ -156,12 +157,12 @@ func _build_santa() -> void:
 	var model := (santa_model if santa_model != null else SANTA_MODEL).instantiate() as Node3D
 	model.scale = Vector3.ONE * SANTA_SCALE
 	_santa.add_child(model)
-	# Loop whatever animation came with the model.
-	for player: AnimationPlayer in model.find_children("*", "AnimationPlayer", true, false):
-		var names: PackedStringArray = player.get_animation_list()
-		if not names.is_empty():
-			player.get_animation(names[0]).loop_mode = Animation.LOOP_LINEAR
-			player.autoplay = names[0]
+	var skeletons: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		_skeleton = skeletons[0] as Skeleton3D
+	_load_anims(model)
+	_grin = _build_grin()
+	_santa.add_child(_grin)
 	add_child(_santa)
 	_santa.position = Vector3(5.6, 0.0, -0.7)
 	_santa.rotation.y = PI  # face into the house
@@ -172,6 +173,145 @@ func _build_santa() -> void:
 	porch_light.omni_range = 3.0
 	_santa.add_child(porch_light)
 	_santa.hide()
+
+
+## The cutscene: a peek through the crack, he yanks the door, then backs off grinning.
+func _peek() -> void:
+	var hinge: Vector3 = _front_door.global_position
+	var along: Vector3 = _front_door.global_basis.x.normalized()
+	var out := Vector3(0.0, 0.0, 1.0)  # from the house to the porch
+	var at := func(side: float, depth: float, height: float) -> Vector3:
+		return Vector3(hinge.x, height, hinge.z) + along * side + out * depth
+
+	var player_camera: Camera3D = get_viewport().get_camera_3d()
+	var camera := Camera3D.new()
+	camera.fov = 60.0
+	add_child(camera)
+	camera.global_position = at.call(0.95, -0.5, 1.7)
+	var look := func(target: Vector3) -> void: camera.look_at(target)
+	look.call(at.call(1.15, 0.9, 0.4))
+	camera.make_current()
+
+	_santa.global_position = at.call(1.15, 0.9, 0.0)
+	_grin.hide()
+	_santa.show()
+	_pose("idle")
+	_front_door.open_to(35.0 * _front_door._side_of(_player.global_position), 1.5)
+	_play(santa_voice_sound if santa_voice_sound != null else Synth.drone())
+
+	# Pan slowly from his boots up to his face.
+	var pan := create_tween()
+	pan.tween_interval(1.2)
+	pan.tween_method(look, at.call(1.15, 0.9, 0.4), at.call(1.15, 0.9, 2.15), 3.5).set_trans(Tween.TRANS_SINE)
+	await pan.finished
+	await get_tree().create_timer(1.0, false).timeout
+
+	# He grabs the door.
+	var grab := create_tween()
+	grab.tween_property(_santa, "global_position", at.call(0.75, 0.75, 0.0), 0.25)
+	_pose("grab")
+	await grab.finished
+	_front_door.open_away_from(_player.global_position)
+	_play(preload("res://assets/audio/sfx/door_close.ogg"))
+	var jolt := create_tween().set_parallel()
+	jolt.tween_property(camera, "global_position", at.call(0.6, -1.5, 1.75), 0.2)
+	jolt.tween_method(look, at.call(1.15, 0.9, 2.15), at.call(0.6, 0.75, 1.9), 0.2)
+	await jolt.finished
+	await get_tree().create_timer(0.8, false).timeout
+
+	# He backs off, head tilting, grinning, while the camera creeps toward him.
+	_pose("back")
+	_grin.show()
+	var retreat := create_tween().set_parallel()
+	retreat.tween_property(_santa, "global_position", at.call(0.6, 1.7, 0.0), 2.5)
+	retreat.tween_property(camera, "global_position", at.call(0.75, -0.6, 1.85), 3.5)
+	retreat.tween_method(look, at.call(0.6, 0.75, 1.9), at.call(0.6, 1.7, 2.1), 3.5)
+	await retreat.finished
+	_pose("idle")
+	await get_tree().create_timer(0.8, false).timeout
+
+	player_camera.make_current()
+	camera.queue_free()
+
+
+## Animations you add as assets/characters/anims/idle.fbx, grab.fbx and back.fbx.
+func _load_anims(model: Node3D) -> void:
+	var players: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return
+	_anims = players[0] as AnimationPlayer
+	var library := AnimationLibrary.new()
+	for anim_name: String in ["idle", "grab", "back"]:
+		var path: String = "res://assets/characters/anims/%s.fbx" % anim_name
+		if not ResourceLoader.exists(path):
+			continue
+		var source: Node = (load(path) as PackedScene).instantiate()
+		for other: AnimationPlayer in source.find_children("*", "AnimationPlayer", true, false):
+			var names: PackedStringArray = other.get_animation_list()
+			if not names.is_empty():
+				var animation: Animation = other.get_animation(names[0]).duplicate()
+				if anim_name != "grab":
+					animation.loop_mode = Animation.LOOP_LINEAR
+				library.add_animation(anim_name, animation)
+		source.free()
+	_anims.add_animation_library("custom", library)
+
+
+## Plays your animation if there is one, otherwise poses the arms and head in code.
+func _pose(anim_name: String) -> void:
+	if _anims != null and _anims.has_animation("custom/" + anim_name):
+		_anims.play("custom/" + anim_name, 0.2)
+		return
+	if _skeleton == null:
+		return
+	for side: String in ["Left", "Right"]:
+		var x: float = 1.0 if side == "Left" else -1.0  # he faces -Z, so flip
+		var direction := Vector3(-0.15 * x, -1.0, 0.0)
+		if anim_name == "grab" and side == "Right":
+			direction = Vector3(0.1, -0.1, -1.0)  # reaching into the house
+		_aim("mixamorig_%sArm" % side, "mixamorig_%sForeArm" % side, direction)
+		_aim("mixamorig_%sForeArm" % side, "mixamorig_%sHand" % side, direction)
+	var neck: float = 0.25 if anim_name == "back" else 0.0
+	_aim("mixamorig_Neck", "mixamorig_Head", Vector3(neck, 1.0, 0.0))
+
+
+## Turns a bone so that it points at its child along a direction in the world.
+func _aim(bone_name: String, child_name: String, direction: Vector3) -> void:
+	var bone: int = _skeleton.find_bone(bone_name)
+	var child: int = _skeleton.find_bone(child_name)
+	if bone < 0 or child < 0:
+		return
+	var pose: Transform3D = _skeleton.get_bone_global_pose(bone)
+	var now: Vector3 = (_skeleton.get_bone_global_pose(child).origin - pose.origin).normalized()
+	var wanted: Vector3 = (_skeleton.global_basis.inverse() * direction).normalized()
+	var turned: Basis = Basis(Quaternion(now, wanted)) * pose.basis.orthonormalized()
+	var parent: int = _skeleton.get_bone_parent(bone)
+	if parent >= 0:
+		turned = _skeleton.get_bone_global_pose(parent).basis.orthonormalized().inverse() * turned
+	_skeleton.set_bone_pose_rotation(bone, turned.get_rotation_quaternion())
+
+
+## Glowing eyes and a row of teeth, placed over the model's face.
+func _build_grin() -> Node3D:
+	var grin := Node3D.new()
+	var spots: Array = []
+	for x: float in [-0.04, 0.04]:
+		spots.append([Vector3(x, 1.82, 0.14), Vector3(0.022, 0.012, 0.01), Color(1.0, 0.85, 0.2)])
+	for i in range(-4, 5):
+		var x: float = i * 0.014
+		spots.append([Vector3(x, 1.70 + x * x * 6.0, 0.17), Vector3(0.011, 0.02, 0.01), Color(0.9, 0.9, 0.8)])
+	for spot: Array in spots:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = spot[2]
+		var mesh := BoxMesh.new()
+		mesh.size = spot[1] * SANTA_SCALE
+		mesh.material = material
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.position = spot[0] * SANTA_SCALE
+		grin.add_child(instance)
+	return grin
 
 
 func _play(stream: AudioStream) -> void:
