@@ -14,6 +14,11 @@ var _audio: AudioStreamPlayer = AudioStreamPlayer.new()
 
 func _ready() -> void:
 	add_child(_audio)
+	var wind := AudioStreamPlayer.new()
+	wind.stream = Synth.wind()
+	wind.volume_db = -20.0
+	wind.autoplay = true
+	add_child(wind)
 	Game.stage_changed.connect(_on_stage_changed)
 	_start.call_deferred()
 
@@ -25,7 +30,7 @@ func _start() -> void:
 	await _stamp()
 	if Game.stage != Game.Stage.INTRO:
 		return
-	_audio.stream = buzz_sound if buzz_sound != null else Synth.tap()
+	_audio.stream = buzz_sound if buzz_sound != null else Synth.buzz()
 	_audio.play()
 	var lines: Array = [
 		["Mom (text)", "Hey, highway's completely iced over so Dad and I are staying at a motel until morning."],

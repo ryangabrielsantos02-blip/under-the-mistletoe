@@ -30,6 +30,8 @@ var is_sprinting: bool = false
 var is_hidden: bool = false
 var hide_spot: HideSpot = null
 var frozen: bool = false  # true during the talk at the door
+var _walked: float = 0.0
+var _step_audio: AudioStreamPlayer = null
 
 var _regen_wait: float = 0.0
 var _noise_wait: float = 0.0
@@ -76,12 +78,29 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 
 	move_and_slide()
+	_footsteps(delta)
 
 	var eye: float = CROUCH_EYE if is_crouching else STAND_EYE
 	_head.position.y = move_toward(_head.position.y, eye, 3.0 * delta)
 
 	_update_stamina(delta)
 	_update_noise(delta)
+
+
+func _footsteps(delta: float) -> void:
+	if not is_on_floor():
+		return
+	_walked += Vector2(velocity.x, velocity.z).length() * delta
+	if _walked < 1.5:
+		return
+	_walked = 0.0
+	if _step_audio == null:
+		_step_audio = AudioStreamPlayer.new()
+		_step_audio.stream = Synth.step()
+		_step_audio.volume_db = -10.0
+		add_child(_step_audio)
+	_step_audio.pitch_scale = randf_range(0.85, 1.15)
+	_step_audio.play()
 
 
 func _update_crouch() -> void:

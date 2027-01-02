@@ -27,6 +27,13 @@ func _ready() -> void:
 	_closed_basis = global_basis.orthonormalized()
 	_closed_yaw = rotation.y
 	add_child(_audio)
+	# Stand-ins until real recordings are set.
+	if open_sound == null:
+		open_sound = Synth.creak()
+	if shut_sound == null:
+		shut_sound = Synth.slam()
+	if locked_sound == null:
+		locked_sound = Synth.rattle()
 
 
 func _physics_process(_delta: float) -> void:

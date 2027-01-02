@@ -100,7 +100,7 @@ func _visit() -> void:
 	(_player.get_node("Head") as Node3D).rotation.x = 0.0
 	_santa.show()
 	_front_door.open_away_from(_player.global_position)
-	_play(santa_voice_sound)
+	_play(santa_voice_sound if santa_voice_sound != null else Synth.drone())
 
 	if not Game.past_answers.is_empty():
 		await _dialogue.say(STRANGER, "That makes %d nights." % (Game.loop + 1), 2.5)
@@ -126,7 +126,7 @@ func _visit() -> void:
 	await step.finished
 	_santa.hide()
 	_front_door.close_and_lock(0.15)
-	_play(door_close_sound if door_close_sound != null else Synth.knock())
+	_play(door_close_sound if door_close_sound != null else Synth.slam())
 	await get_tree().create_timer(1.5, false).timeout
 	_player.frozen = false
 	await _dialogue.say("You", "Okay, yeah, that guy was definitely tweaking... Let me check the windows just in case.", 4.0)

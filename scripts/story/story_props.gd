@@ -151,6 +151,8 @@ func _build(data: Dictionary) -> void:
 	chore.add_child(result)
 	chore.result = result
 
+	chore.done_sound = {"back_door": Synth.rattle(), "porch": Synth.click(),
+		"dishes": Synth.clink()}.get(id)
 	# The model already has the door, switch and plates, so these are only hit boxes.
 	if id == "porch":
 		chore.interacted.connect(func() -> void: (get_node("../../House/Lights/Porch") as Light3D).hide())
