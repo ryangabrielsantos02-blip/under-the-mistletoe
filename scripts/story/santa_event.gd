@@ -21,7 +21,6 @@ var _minute_timer: float = 0.0
 var _visiting: bool = false
 var _skeleton: Skeleton3D
 var _anims: AnimationPlayer
-var _grin: Node3D
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
 @onready var _dialogue: Control = get_tree().get_first_node_in_group("dialogue")
@@ -128,8 +127,7 @@ func _visit() -> void:
 	if _anims != null and _anims.has_animation("custom/run"):
 		# He turns and sprints off.
 		_santa.rotation.y = 0.0
-		_grin.hide()
-		_pose("run")
+			_pose("run")
 		step.tween_property(_santa, "position:z", _santa.position.z + 6.0, 1.3)
 	else:
 		step.tween_property(_santa, "position:z", _santa.position.z + 3.0, 2.0)
@@ -169,8 +167,6 @@ func _build_santa() -> void:
 	if not skeletons.is_empty():
 		_skeleton = skeletons[0] as Skeleton3D
 	_load_anims(model)
-	_grin = _build_grin()
-	_santa.add_child(_grin)
 	add_child(_santa)
 	_santa.position = Vector3(5.6, 0.0, -0.7)
 	_santa.rotation.y = PI  # face into the house
@@ -183,7 +179,7 @@ func _build_santa() -> void:
 	_santa.hide()
 
 
-## The cutscene: a peek through the crack, he yanks the door, then backs off grinning.
+## The cutscene: a peek through the crack, he yanks the door, then backs off.
 func _peek() -> void:
 	var hinge: Vector3 = _front_door.global_position
 	var along: Vector3 = _front_door.global_basis.x.normalized()
@@ -201,7 +197,6 @@ func _peek() -> void:
 	camera.make_current()
 
 	_santa.global_position = at.call(1.15, 0.9, 0.0)
-	_grin.hide()
 	_santa.show()
 	_pose("idle")
 	_front_door.open_to(35.0 * _front_door._side_of(_player.global_position), 1.5)
@@ -227,9 +222,8 @@ func _peek() -> void:
 	await jolt.finished
 	await get_tree().create_timer(0.8, false).timeout
 
-	# He backs off, head tilting, grinning, while the camera creeps toward him.
+	# He backs off, head tilting, while the camera creeps toward him.
 	_pose("back")
-	_grin.show()
 	var retreat := create_tween().set_parallel()
 	retreat.tween_property(_santa, "global_position", at.call(0.6, 1.7, 0.0), 2.5)
 	retreat.tween_property(camera, "global_position", at.call(0.75, -0.6, 1.85), 3.5)
@@ -312,29 +306,6 @@ func _aim(bone_name: String, child_name: String, direction: Vector3) -> void:
 	if parent >= 0:
 		turned = _skeleton.get_bone_global_pose(parent).basis.orthonormalized().inverse() * turned
 	_skeleton.set_bone_pose_rotation(bone, turned.get_rotation_quaternion())
-
-
-## Glowing eyes and a row of teeth, placed over the model's face.
-func _build_grin() -> Node3D:
-	var grin := Node3D.new()
-	var spots: Array = []
-	for x: float in [-0.04, 0.04]:
-		spots.append([Vector3(x, 1.82, 0.14), Vector3(0.022, 0.012, 0.01), Color(1.0, 0.85, 0.2)])
-	for i in range(-4, 5):
-		var x: float = i * 0.014
-		spots.append([Vector3(x, 1.70 + x * x * 6.0, 0.17), Vector3(0.011, 0.02, 0.01), Color(0.9, 0.9, 0.8)])
-	for spot: Array in spots:
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.albedo_color = spot[2]
-		var mesh := BoxMesh.new()
-		mesh.size = spot[1] * SANTA_SCALE
-		mesh.material = material
-		var instance := MeshInstance3D.new()
-		instance.mesh = mesh
-		instance.position = spot[0] * SANTA_SCALE
-		grin.add_child(instance)
-	return grin
 
 
 func _play(stream: AudioStream) -> void:
