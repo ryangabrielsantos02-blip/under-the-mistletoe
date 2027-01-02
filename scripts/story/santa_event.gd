@@ -2,7 +2,8 @@ extends Node3D
 ## Runs the rest of act 1: chores, the knock, the stranger at the door.
 
 const STRANGER: String = "Stranger Santa"
-const SANTA_MODEL: PackedScene = preload("res://assets/characters/SantaClaus_B.fbx")  # the stained one
+const SANTA_MODEL: PackedScene = preload("res://assets/characters/SantaClaus.fbx")  # clean, for the first look
+const SCARY_SKIN: Texture2D = preload("res://assets/characters/SantaClaus_B.png")  # stained
 const SANTA_SCALE: float = 1.2  # about 2.4 m, so he looms
 
 @export var santa_model: PackedScene  # empty = SANTA_MODEL
@@ -215,6 +216,7 @@ func _peek() -> void:
 	_pose("grab")
 	await grab.finished
 	_front_door.open_away_from(_player.global_position)
+	_turn_scary()
 	_play(preload("res://assets/audio/sfx/door_close.ogg"))
 	var jolt := create_tween().set_parallel()
 	jolt.tween_property(camera, "global_position", at.call(0.6, -1.5, 1.75), 0.2)
@@ -234,6 +236,17 @@ func _peek() -> void:
 
 	player_camera.make_current()
 	camera.queue_free()
+
+
+## Same model, stained texture: the jolt of the door hides the change.
+func _turn_scary() -> void:
+	for mesh: MeshInstance3D in _santa.find_children("*", "MeshInstance3D", true, false):
+		for surface in mesh.mesh.get_surface_count():
+			var material := mesh.get_active_material(surface) as BaseMaterial3D
+			if material != null:
+				material = material.duplicate() as BaseMaterial3D
+				material.albedo_texture = SCARY_SKIN
+				mesh.set_surface_override_material(surface, material)
 
 
 ## Animations you add as assets/characters/anims/idle.fbx, run.fbx, grab.fbx and back.fbx.
