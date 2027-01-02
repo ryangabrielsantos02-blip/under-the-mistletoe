@@ -130,11 +130,35 @@ func _visit() -> void:
 		["I'm calling the cops right now.", "Get off my porch, man."])
 	await _santa_says("(His head tilts too far to one side.) Don't worry about the door. See you soon.", 4.0)
 
-	# He steps back into the dark, then the door slams and locks itself.
+	# He does not leave like a person. He stands perfectly still and stares, his head
+	# tilts too far, the porch light dims, and then he is gone backwards, far too fast.
+	_pose("idle")
+	await get_tree().create_timer(1.6, false).timeout
+	var tilt := create_tween()
+	tilt.tween_property(_santa, "rotation:z", 0.25, 1.1).set_trans(Tween.TRANS_SINE)
+	await tilt.finished
+	await get_tree().create_timer(1.3, false).timeout
+	var porch: OmniLight3D = _santa.find_child("*", false, false) as OmniLight3D
+	for child in _santa.get_children():
+		if child is OmniLight3D:
+			porch = child
+	_play(Synth.sting())
 	_pose("walk_backward")
-	var step := create_tween()
-	step.tween_property(_santa, "position:z", _santa.position.z + 3.5, 3.5)
-	await step.finished
+	if _anims != null:
+		_anims.speed_scale = 2.8
+	var rush := create_tween().set_parallel()
+	rush.tween_property(_santa, "position:z", _santa.position.z + 8.0, 1.1) \
+		.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	rush.tween_property(_santa, "rotation:z", 0.0, 1.1)
+	if porch != null:
+		var flicker := create_tween()
+		for i in 4:
+			flicker.tween_property(porch, "light_energy", 0.0, 0.05)
+			flicker.tween_property(porch, "light_energy", 0.4, 0.07)
+		flicker.tween_property(porch, "light_energy", 0.0, 0.1)
+	await rush.finished
+	if _anims != null:
+		_anims.speed_scale = 1.0
 	_santa.hide()
 	_front_door.close_and_lock(0.15)
 	_play(door_close_sound if door_close_sound != null else preload("res://assets/audio/sfx/door_close.ogg"))
