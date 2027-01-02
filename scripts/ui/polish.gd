@@ -23,6 +23,8 @@ void fragment() {
 var _cards: CanvasLayer = CanvasLayer.new()
 var _card: Label = Label.new()
 var _shown: Array[String] = []
+var _bars: Array[ColorRect] = []  # letterbox, top and bottom
+var _letterbox: float = 0.0
 
 
 func _ready() -> void:
@@ -45,6 +47,12 @@ func _ready() -> void:
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dot)
 
+	for i in 2:
+		var bar := ColorRect.new()
+		bar.color = Color.BLACK
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bar)
+		_bars.append(bar)
 	_cards.layer = 2
 	add_child(_cards)
 	_card.position = Vector2(10, 128)
@@ -74,13 +82,45 @@ func _on_stage_changed(stage: int) -> void:
 
 
 ## Cutscene cameras drift a little, as if someone were holding them.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or camera.get_parent().name == "Head":
+	var cutscene: bool = camera != null and camera.get_parent().name != "Head"
+	# Black bars slide in whenever the story has the camera.
+	_letterbox = move_toward(_letterbox, 22.0 if cutscene else 0.0, delta * 60.0)
+	_bars[0].size = Vector2(320, _letterbox)
+	_bars[1].position = Vector2(0, 240.0 - _letterbox)
+	_bars[1].size = Vector2(320, _letterbox)
+	if not cutscene:
 		return
 	var t: float = Time.get_ticks_msec() / 1000.0
 	camera.h_offset = sin(t * 0.9) * 0.012 + sin(t * 2.3) * 0.004
 	camera.v_offset = cos(t * 1.3) * 0.009
+
+
+## A short cutaway: the camera slides from one spot to another while it turns
+## from one target to the next, then hands the view back.
+func shot(from: Vector3, to: Vector3, look_from: Vector3, look_to: Vector3, seconds: float) -> void:
+	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	if player.get("is_hidden"):
+		return
+	var was_frozen: bool = player.get("frozen")
+	player.set("frozen", true)
+	var previous: Camera3D = get_viewport().get_camera_3d()
+	var camera := Camera3D.new()
+	camera.fov = 60.0
+	get_tree().current_scene.add_child(camera)
+	var start := Transform3D(Basis(), from).looking_at(look_from)
+	camera.global_transform = start
+	camera.make_current()
+	var tween := camera.create_tween()
+	tween.tween_property(camera, "global_transform",
+		Transform3D(Basis(), to).looking_at(look_to), seconds) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tween.finished
+	await get_tree().create_timer(0.4, false).timeout
+	previous.make_current()
+	camera.queue_free()
+	player.set("frozen", was_frozen)
 
 
 ## Types the card out, holds it, fades it. Each one shows once.

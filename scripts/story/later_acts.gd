@@ -87,6 +87,8 @@ func start_act2() -> void:
 	_yard.slide_door(true)
 	await _pause(1.2)
 	_stand(camera)
+	await _shot(Vector3(12.3, 1.8, -14.4), Vector3(12.3, 1.6, -15.9),
+		Vector3(11.4, 1.4, -17.5), Vector3(12.6, 1.4, -17.5), 2.6)
 	_goal("What was that? It came from the back door.")
 	await _act_on("Slide the door shut", Vector3(12.35, 1.5, -17.3), Vector3(1.5, 2.6, 0.1), 0.0,
 		"The sliding door is at the very back, past the kitchen.")
@@ -111,6 +113,9 @@ func start_act2() -> void:
 	var tap := _running_tap(Vector3(6.25, 6.1, -11.96))
 	await _pause(1.5)
 	_stand(camera)
+	# A glimpse of the sink, so you know what you are hunting for.
+	await _shot(Vector3(4.9, 6.3, -12.5), Vector3(5.35, 6.25, -12.1),
+		Vector3(6.25, 6.0, -11.96), Vector3(6.25, 5.7, -11.96), 2.2)
 	_goal("Is that water running? It's coming from upstairs.")
 	# The target sticks out in front of the sink so the cabinet never hides it.
 	await _act_on("Turn off the tap", Vector3(6.05, 5.8, -11.96), Vector3(1.4, 1.0, 1.6), 1.5,
@@ -125,7 +130,13 @@ func start_act2() -> void:
 	_tv = "off"
 	blackout.is_dark = true
 	blackout._cut_power()
-	await _pause(1.5)
+	# From the couch you look up at the dead lights, then across the room.
+	var here: Vector3 = camera.global_position
+	var look := func(target: Vector3) -> void: camera.look_at(target)
+	var scan := create_tween()
+	scan.tween_method(look, Vector3(14.8, 1.4, -2.85), here + Vector3(1.0, 1.6, -0.5), 1.0).set_trans(Tween.TRANS_SINE)
+	scan.tween_method(look, here + Vector3(1.0, 1.6, -0.5), Vector3(9.2, 1.4, -5.4), 1.4).set_trans(Tween.TRANS_SINE)
+	await scan.finished
 	_stand(camera)
 	# The yard trip: tapping, broken glass, him outside, prints, the present.
 	await _yard.play()
@@ -150,6 +161,9 @@ func start_act2() -> void:
 	add_child(noise)
 	noise.play()
 	create_tween().tween_property(noise, "volume_db", 4.0, 5.0)
+	# Pulled in toward the static, closer and closer.
+	create_tween().tween_property(camera, "global_position", Vector3(13.2, 1.42, -2.8), 5.0) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await _pause(5.0)
 	noise.queue_free()
 	var flash := _black(0.0)
@@ -241,6 +255,10 @@ func _roll_in_fog() -> void:
 	environment.fog_density = 0.0
 	environment.fog_enabled = true
 	create_tween().tween_property(environment, "fog_density", 1.0, 30.0)
+
+
+func _shot(from: Vector3, to: Vector3, look_from: Vector3, look_to: Vector3, seconds: float) -> void:
+	await get_tree().get_first_node_in_group("polish").shot(from, to, look_from, look_to, seconds)
 
 
 ## Use the couch: the view settles into it, facing the TV.
@@ -337,7 +355,9 @@ func _act3() -> void:
 	_sound(Synth.creak())
 	var crawl := create_tween()
 	crawl.tween_property(_santa, "position", CRAWL_TO, 3.0)
-	await crawl.finished
+	# Down at floor level while he drags himself out. (Longer than the crawl.)
+	await _shot(Vector3(10.4, 4.6, -11.8), Vector3(10.4, 4.9, -12.0),
+		Vector3(10.4, 4.4, -14.6), Vector3(10.4, 5.0, -13.0), 3.4)
 	_sound(Synth.sting())
 	_anim("idle")
 	_face_player()
