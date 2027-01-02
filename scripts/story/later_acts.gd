@@ -37,6 +37,10 @@ var _left_sprigs: Array = []
 var _looped: bool = false     # you have found out the door will not get closer
 var _goal_text: String = ""
 var _escaped: bool = false
+var _screen: MeshInstance3D
+var _tv: String = "off"        # "off", "show" or "static"
+var _called: bool = false
+var _calling: bool = false
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
 @onready var _dialogue: Control = get_tree().get_first_node_in_group("dialogue")
@@ -68,59 +72,193 @@ func _ready() -> void:
 
 func start_act2() -> void:
 	_step = 1
-	Game.set_clock(23 * 60 + 38)
-	_sound(Synth.sting())
-	_yard.slide_door(true)  # it bangs open
+	_build_screen()
+	var blackout: Node = get_parent().get_node("Blackout")
+
+	# Quiet moments, each broken by a noise.
+	Game.set_clock(23 * 60 + 31)
+	_goal("He's gone. I'll sit on the couch and watch something.")
+	var camera: Camera3D = await _sit("Watch TV")
+	_tv = "show"
+	await _pause(5.0)
 	_sound(preload("res://assets/audio/sfx/door_close.ogg"))
-	_goal("What was that bang? The back door?")
-	var window := _use("Slide the door shut", Vector3(12.35, 1.5, -17.3), Vector3(1.5, 2.6, 0.1))
-	await window.interacted
-	window.queue_free()
+	_yard.slide_door(true)
+	await _pause(1.2)
+	_stand(camera)
+	_goal("What was that? It came from the back door.")
+	await _act_on("Slide the door shut", Vector3(12.35, 1.5, -17.3), Vector3(1.5, 2.6, 0.1))
 	_yard.slide_door(false)
-	await _say("You", "I literally just locked this. Did someone pry it open?")
+	await _say("You", "I locked this. I know I locked this. ...Locking it again.")
 
-	Game.set_clock(23 * 60 + 45)
-	_step = 2
-	_sound(Synth.drone())
-	_goal("Why did the TV just turn on?")
-	var tv := _use("Turn off the TV", _mesh_center("TV_03", Vector3(15.0, 1.5, -3.0)) + Vector3(-0.4, 0, 0), Vector3(0.6, 1.1, 1.4))
-	await tv.interacted
-	tv.queue_free()
-	_step = 3
+	Game.set_clock(23 * 60 + 36)
+	_goal("I need a snack. The fridge.")
+	await _act_on("Make a snack", Vector3(14.0, 1.2, -11.8), Vector3(0.4, 2.4, 1.3), 2.5)
 	_sound(Synth.knock())
-	_goal("Something just thumped inside the closet.")
-	var door := _use("Open the closet", _mesh_center("closet_door_02", Vector3(9.0, 1.5, -6.0)), Vector3(0.4, 2.2, 0.8))
-	await door.interacted
-	door.queue_free()
+	_goal("Something just thumped inside the closet by the living room.")
+	await _act_on("Open the closet", _mesh_center("closet_door_02", Vector3(9.0, 1.5, -6.0)), Vector3(0.4, 2.2, 0.8))
 	_sound(Synth.sting())
-	await _say("You", "...Okay. It's just boxes. Stop freaking yourself out.")
+	await _say("You", "...Just boxes. Stop freaking yourself out.")
 
-	Game.set_clock(23 * 60 + 54)
-	_step = 4
-	_goal("Someone's upstairs. I need to call for help. My phone's on the dining table.")
-	var phone := _use("Call emergency services", Vector3(12.6, 1.3, -8.7), Vector3(0.6, 0.4, 0.6))
-	await phone.interacted
-	phone.queue_free()
-	_player.frozen = true
-	await _say("Dispatcher", "Emergency services, what's your emergency?")
-	await _say("You", "Someone broke in. I hear footsteps upstairs. Please send someone.")
-	await _say("Dispatcher", "Stay calm. A patrol unit is two blocks away. Lock yourself in a room and...")
-	await _say("", "(Her voice warps into sleigh bells. The clock jumps to 11:59.)")
-	_player.frozen = false
+	Game.set_clock(23 * 60 + 41)
+	_goal("Back to the couch. Snack time.")
+	camera = await _sit("Sit and eat")
+	await _pause(4.0)
+	var tap := AudioStreamPlayer3D.new()
+	tap.stream = Synth.wind()
+	tap.pitch_scale = 3.5
+	tap.unit_size = 10.0
+	tap.position = Vector3(6.4, 5.6, -12.1)
+	add_child(tap)
+	tap.play()
+	await _pause(1.5)
+	_stand(camera)
+	_goal("Is that water running? Upstairs.")
+	await _act_on("Turn off the tap", tap.position, Vector3(0.9, 1.4, 0.9), 1.5)
+	tap.queue_free()
+	await _say("You", "Nobody's up here. Right?")
+
+	Game.set_clock(23 * 60 + 46)
+	_goal("I'll just sit back down.")
+	camera = await _sit("Sit down")
+	await _pause(3.0)
+	_tv = "off"
+	blackout.is_dark = true
+	blackout._cut_power()
+	await _pause(1.5)
+	_stand(camera)
+	# The yard trip: tapping, broken glass, him outside, prints, the present.
+	await _yard.play()
+	_goal("The fuse box is right outside the back door.")
+	var fuse := _box(Vector3(9.5, 1.5, -17.75), Vector3(0.5, 0.7, 0.14), Color(0.35, 0.37, 0.4))
+	await _act_on("Fix the fuse", Vector3(9.5, 1.5, -17.85), Vector3(0.6, 0.8, 0.2), 3.0)
+	fuse.queue_free()
+	blackout.is_dark = false
+	blackout._set_lights(true)
+
+	Game.set_clock(23 * 60 + 52)
+	_goal("Power's back. Get inside, on the couch, and stay there.")
+	camera = await _sit("Sit down")
+	_tv = "show"
+	await _pause(4.0)
+	Game.set_clock(23 * 60 + 57)
+	_tv = "static"
+	var noise := AudioStreamPlayer.new()
+	noise.stream = _static_noise()
+	noise.volume_db = -24.0
+	add_child(noise)
+	noise.play()
+	create_tween().tween_property(noise, "volume_db", 4.0, 5.0)
+	await _pause(5.0)
+	noise.queue_free()
+	var flash := _black(0.0)
+	(flash.get_child(0) as ColorRect).color = Color(1, 1, 1, 0.9)
+	_sound(_yard._glass())
+	_sound(Synth.sting())
+	_tv = "off"
 	Game.set_clock(23 * 60 + 59)
-	Game.set_stage(Game.Stage.BLACKOUT)
+	Game.set_stage(Game.Stage.BLACKOUT)  # every light stays dead from here
+	await _pause(0.15)
+	flash.queue_free()
+	await _pause(1.5)
+	_stand(camera)
+
+
+## After the lights burst: the house telephone, then the mobile, then footsteps.
+func _call_for_help() -> void:
+	_goal("Every light just burst. Call the police, the telephone's downstairs. ([F] flashlight)")
+	await _act_on("Call the police", _mesh_center("Phone", Vector3(9.5, 1.25, -6.8)), Vector3(0.7, 0.6, 0.9))
+	_sound(Synth.tap())
+	await _say("You", "Come on, come on...")
+	await _say("", "(No dial tone. The line is dead.)")
+	await _dialogue.choose("You", "My mobile.", ["Call the police on my mobile"])
+	await _say("", "(No signal.)")
+	await _say("You", "No signal? I was just texting Mom...")
+	_sound(Synth.creak())
+	await _say("You", "Footsteps. Upstairs.")
+	_called = true
+
+
+func _pause(seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
+
+
+## Waits until the player uses something at this spot.
+func _act_on(prompt: String, at: Vector3, size: Vector3, hold: float = 0.0) -> void:
+	var thing := _use(prompt, at, size)
+	thing.hold_time = hold
+	await thing.interacted
+	thing.queue_free()
+
+
+## Use the couch: the view settles into it, facing the TV.
+func _sit(prompt: String) -> Camera3D:
+	await _act_on(prompt, Vector3(11.7, 0.9, -1.7), Vector3(3.0, 1.0, 2.6))
+	_player.frozen = true
+	_goal("")
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.position = Vector3(11.5, 1.45, -2.6)
+	camera.look_at(Vector3(14.8, 1.4, -2.85))
+	camera.make_current()
+	return camera
+
+
+func _stand(camera: Camera3D) -> void:
+	_player.get_node("Head/Camera3D").make_current()
+	camera.queue_free()
+	_player.frozen = false
+
+
+## A lit panel just in front of the TV, and the light it throws.
+func _build_screen() -> void:
+	if _screen != null:
+		return
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.45, 0.95)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	quad.material = material
+	_screen = MeshInstance3D.new()
+	_screen.mesh = quad
+	_screen.position = Vector3(14.72, 1.45, -2.85)
+	_screen.rotation.y = -PI / 2.0
+	_screen.visible = false
+	add_child(_screen)
+	var glow := OmniLight3D.new()
+	glow.position = Vector3(0, 0, 0.5)
+	glow.omni_range = 5.0
+	_screen.add_child(glow)
+
+
+func _process(_delta: float) -> void:
+	if _screen == null:
+		return
+	_screen.visible = _tv != "off"
+	if _tv == "off" or Engine.get_process_frames() % 4 != 0:
+		return
+	var color := Color.from_hsv(0.6, 0.35, randf_range(0.55, 0.65))
+	if _tv == "static":
+		color = Color.from_hsv(0.0, 0.0, randf())
+	(_screen.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = color
+	(_screen.get_child(0) as OmniLight3D).light_color = color
+
+
+func _static_noise() -> AudioStreamWAV:
+	var stream := Synth._make(1.0, func(_t: float) -> float: return randf_range(-0.5, 0.5))
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = int(stream.mix_rate)
+	return stream
 
 
 # ------------------------------------------------------------ act 3
 
 func _act3() -> void:
-	# The yard plays once. After a loop you go straight upstairs.
-	if not _yard.done:
-		if _yard.running:
+	# The calls happen once. After a loop you go straight upstairs.
+	if not _called:
+		if _calling:
 			return
-		await _yard.play()
-		if not _yard.done:
-			return
+		_calling = true
+		await _call_for_help()
 	_goal("That came from upstairs. Inside the house. ([F] flashlight)")
 	var creaked: bool = false
 	while Game.stage == Game.Stage.BLACKOUT and not (_player.global_position.y > 3.5 and _player.global_position.z < -11.0):
@@ -431,6 +569,7 @@ func _act5() -> void:
 	await _say("Officer", "Are you the kid who called? Get in, quick. We'll keep you safe.")
 	await _say("You", "No... look at the window...")
 	await _say("", "(Sleigh bells on the police radio.)")
+	await _say("You", "Wait. My call never went through. Who sent you?")
 	await _say("Officer", "Ho... ho... ho. Told you I'd see you soon.")
 	_black(1.0, "UNDER THE MISTLETOE")
 	await get_tree().create_timer(5.0, false).timeout

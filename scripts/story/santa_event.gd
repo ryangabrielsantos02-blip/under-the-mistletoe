@@ -155,7 +155,7 @@ func _visit() -> void:
 	_play(door_close_sound if door_close_sound != null else preload("res://assets/audio/sfx/door_close.ogg"))
 	await get_tree().create_timer(1.5, false).timeout
 	_player.frozen = false
-	await _dialogue.say("You", "Okay, yeah, that guy was definitely tweaking... Let me check the windows just in case.", 4.0)
+	await _dialogue.say("You", "Okay, yeah, that guy was definitely tweaking... Whatever. He's gone.", 4.0)
 	get_node("../LaterActs").start_act2()
 
 

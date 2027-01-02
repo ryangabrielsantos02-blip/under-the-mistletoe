@@ -1,5 +1,5 @@
 extends Node3D
-## Act 3, first half: the back door taps in the wind, the glass breaks, and you
+## The power-cut trip: the back door taps in the wind, the glass breaks, and you
 ## see him out in the yard. His prints lead to the wall below an upstairs window.
 
 @export_group("Sounds")
@@ -19,6 +19,7 @@ const ANIMS := preload("res://scripts/story/santa_anims.gd")
 const PANEL: String = "garden_gate_01"
 
 var done: bool = false
+var _stage: int = -1  # the story stage it was started in
 var running: bool = false
 
 var _blocker_right: CollisionShape3D
@@ -73,6 +74,7 @@ func slide_door(open: bool) -> void:
 
 func play() -> void:
 	running = true
+	_stage = Game.stage
 	await _run()
 	_wind.stop()
 	running = false
@@ -130,7 +132,7 @@ func _run() -> void:
 
 ## The story can be jumped with the debug keys, so every wait checks this.
 func _on() -> bool:
-	return Game.stage == Game.Stage.BLACKOUT
+	return Game.stage == _stage
 
 
 func _in_kitchen() -> bool:
