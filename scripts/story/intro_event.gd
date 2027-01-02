@@ -45,7 +45,7 @@ func _start() -> void:
 	if Game.stage != Game.Stage.INTRO:
 		return
 	_build_handset()
-	get_tree().call_group("hud_info", "set_goal", "Pick up your phone\n[Enter] Skip")
+	get_tree().call_group("hud_info", "set_goal", "My phone's going off. I should pick it up. ([Enter] skips)")
 	_buzz()
 	await _handset.interacted
 	if Game.stage != Game.Stage.INTRO:

@@ -66,25 +66,16 @@ func _on_stage_changed(stage: int) -> void:
 func update_goal() -> void:
 	var goal: String = ""
 	if Game.stage == Game.Stage.CHORES:
-		var chores: Dictionary = {"back_door": "Lock the back door (ground floor, far side)",
-			"porch": "Turn off the porch light (by the front door)", "dishes": "Put away the dishes (kitchen counter)",
-			"laundry": "Do the laundry (basket at the back)", "table": "Clear the dining table",
-			"trash": "Bag up the trash (kitchen)"}
-		var lines: PackedStringArray = []
-		for id: String in chores:
-			if not id in Game.done_tasks:
-				lines.append(chores[id])
-		goal = "\n".join(lines)
+		var thoughts: Dictionary = {
+			"dishes": "Dishes first. They're still sitting on the kitchen counter.",
+			"table": "I still have to clear the dining table.",
+			"trash": "That trash by the kitchen needs bagging.",
+			"laundry": "Laundry next. The basket's at the back of the house.",
+			"back_door": "I should lock the back door, on the far side of the house.",
+			"porch": "Last thing, the porch light. The switch is right by the front door."}
+		goal = thoughts.get(Game.next_chore(), "")
 	elif Game.stage == Game.Stage.DOORBELL:
-		goal = "Answer the front door"
-	elif Game.stage == Game.Stage.BLACKOUT:
-		goal = "Try the phone\n[F] Flashlight"
-	elif Game.stage == Game.Stage.SEARCH:
-		goal = "Find the snow globe\nRed: the globe or a trap\nOthers: a clue"
-		if Game.has_mistletoe:
-			goal = "Go to the front door\n[Q] Hold up the globe"
-		elif Game.globe_hint != "":
-			goal = "Find the snow globe\n" + Game.globe_hint
+		goal = "Someone's at the front door. I should see who it is."
 	get_tree().call_group("hud_info", "set_goal", goal)
 
 

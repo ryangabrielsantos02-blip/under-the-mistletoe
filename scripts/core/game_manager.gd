@@ -108,6 +108,17 @@ func complete_task(task_id: String) -> void:
 		set_stage(Stage.DOORBELL)
 
 
+## The order the child thinks of the chores. It ends by the front door.
+const CHORE_ORDER: Array[String] = ["dishes", "table", "trash", "laundry", "back_door", "porch"]
+
+
+func next_chore() -> String:
+	for id: String in CHORE_ORDER:
+		if not id in done_tasks:
+			return id
+	return ""
+
+
 func all_tasks_done() -> bool:
 	return TASKS.all(func(id: String) -> bool: return id in done_tasks)
 

@@ -14,6 +14,11 @@ var _work: AudioStreamPlayer3D = null
 func _ready() -> void:
 	super()
 	Game.stage_changed.connect(func(_stage: int) -> void: _refresh())
+	Game.task_completed.connect(_on_task_completed)
+	_refresh()
+
+
+func _on_task_completed(_id: String) -> void:
 	_refresh()
 
 
@@ -55,4 +60,4 @@ func interact(player: Node3D) -> void:
 func _refresh() -> void:
 	set_enabled(Game.stage == Game.Stage.CHORES and not task_id in Game.done_tasks)
 	if marker != null:
-		marker.visible = enabled
+		marker.visible = enabled and task_id == Game.next_chore()  # one hint at a time

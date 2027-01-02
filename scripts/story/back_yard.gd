@@ -46,9 +46,9 @@ func _run() -> void:
 	# The wind, and the door tapping in it.
 	_wind.stream = wind_sound if wind_sound != null else Synth.wind()
 	_wind.play()
-	_goal("[F] Flashlight")
+	_goal("It's pitch black. ([F] flashlight)")
 	await _wait(2.5)
-	_goal("Something is tapping downstairs, at the back")
+	_goal("Something is tapping downstairs, at the back of the house.")
 	var taps: int = 0
 	while _on() and not (taps >= 3 and _in_kitchen()):
 		_sound_at(door_tap_sound, Synth.tap(), Vector3(12.3, 1.4, DOOR_Z))
@@ -61,7 +61,7 @@ func _run() -> void:
 	_sound_at(glass_break_sound, _glass(), Vector3(12.3, 1.4, DOOR_Z))
 	_break_door()
 	await _dialogue.say("You", "What was that? The back door?", 2.5)
-	_goal("Look out through the broken door")
+	_goal("The glass is broken. I should look outside.")
 	var peek := _use("Peek outside", Vector3(12.35, 1.5, -17.4), Vector3(1.4, 2.6, 0.08))
 	var cat := _cat()
 	await peek.interacted
@@ -70,7 +70,7 @@ func _run() -> void:
 	if not _on():
 		return
 	_blocker_right.set_deferred("disabled", true)
-	_goal("Check the yard")
+	_goal("Something moved out there. I have to check the yard.")
 
 	# Outside the wind stops dead.
 	while _on() and _player.global_position.z > DOOR_Z - 0.5:
@@ -89,7 +89,7 @@ func _run() -> void:
 	_prints([Vector3(14.0, 0, -22.0), Vector3(13.4, 0, -20.8), Vector3(12.9, 0, -19.7),
 		Vector3(12.5, 0, -18.7), Vector3(12.35, 0, -17.9)])
 	await _dialogue.say("You", "Just a stupid cat.", 2.5)
-	_goal("Go back inside")
+	_goal("I should get back inside.")
 
 	while _on() and _player.global_position.distance_to(Vector3(12.4, 0.0, -19.3)) > 2.0:
 		await get_tree().physics_frame
@@ -101,7 +101,7 @@ func _run() -> void:
 	await _dialogue.say("You", "Those weren't there. Going in... and none coming out.", 3.5)
 
 	# The rock, on the wrong side of the glass.
-	_goal("Something is lying inside the door")
+	_goal("There's something lying just inside the door.")
 	var rock := _use("Pick up the rock", _rock_at + Vector3.UP * 0.2, Vector3(0.7, 0.5, 0.7))
 	await rock.interacted
 	rock.queue_free()

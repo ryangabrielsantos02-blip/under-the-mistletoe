@@ -12,8 +12,8 @@ const CLOSET := preload("res://scripts/story/closet.gd")
 const HIDE_GAME := preload("res://scripts/ui/hide_game.gd")
 const DREAD := preload("res://scripts/ui/dread.gd")
 const ROOM_DOOR := Vector3(9.8, 4.25, -11.6)
-const SPRIGS: Array = [["living room", Vector3(11.8, 2.0, -1.2)], ["kitchen", Vector3(13.0, 2.1, -14.5)],
-	["upstairs hall", Vector3(8.5, 6.0, -8.5)]]
+const SPRIGS: Array = [["living room", Vector3(11.8, 2.85, -2.4)], ["kitchen", Vector3(13.0, 2.85, -14.5)],
+	["upstairs hall", Vector3(8.5, 7.1, -8.5)]]
 const BED := Vector3(8.8, 4.35, -4.0)
 const LOOP_SPOT := Vector3(7.0, 0.5, -7.0)   # where the stretched hall drops you
 
@@ -70,7 +70,7 @@ func start_act2() -> void:
 	_step = 1
 	Game.set_clock(23 * 60 + 38)
 	_sound(Synth.sting())
-	_goal("Something banged in the kitchen")
+	_goal("What was that bang? It came from the kitchen.")
 	var window := _use("Close the window", Vector3(13.8, 1.9, -17.0), Vector3(1.4, 1.0, 0.3))
 	await window.interacted
 	window.queue_free()
@@ -79,7 +79,7 @@ func start_act2() -> void:
 	Game.set_clock(23 * 60 + 45)
 	_step = 2
 	_sound(Synth.drone())
-	_goal("The TV turned itself on")
+	_goal("Why did the TV just turn on?")
 	var tv := _use("Turn off the TV", _mesh_center("TV_03", Vector3(15.0, 1.5, -3.0)) + Vector3(-0.4, 0, 0), Vector3(0.6, 1.1, 1.4))
 	await tv.interacted
 	tv.queue_free()
@@ -87,7 +87,7 @@ func start_act2() -> void:
 		_box(Vector3(5.6 + 0.25 * (i % 2), 0.012, -2.6 - 0.5 * i), Vector3(0.14, 0.02, 0.28), Color(0.1, 0.07, 0.04))
 
 	_step = 3
-	_goal("Wet boot prints... follow them")
+	_goal("Wet boot prints... where do they go?")
 	var door := _use("Open the closet", _mesh_center("closet_door_02", Vector3(9.0, 1.5, -6.0)), Vector3(0.4, 2.2, 0.8))
 	await door.interacted
 	door.queue_free()
@@ -96,7 +96,7 @@ func start_act2() -> void:
 
 	Game.set_clock(23 * 60 + 54)
 	_step = 4
-	_goal("Footsteps upstairs. Call for help (dining table)")
+	_goal("Someone's upstairs. I need to call for help. My phone's on the dining table.")
 	var phone := _use("Call emergency services", Vector3(12.6, 1.3, -8.7), Vector3(0.6, 0.4, 0.6))
 	await phone.interacted
 	phone.queue_free()
@@ -120,13 +120,13 @@ func _act3() -> void:
 		await _yard.play()
 		if not _yard.done:
 			return
-	_goal("[F] Flashlight\nThe wet prints lead upstairs")
+	_goal("The prints lead upstairs. ([F] flashlight)")
 	var creaked: bool = false
 	while Game.stage == Game.Stage.BLACKOUT and not (_player.global_position.y > 3.5 and _player.global_position.z < -11.0):
 		if not creaked and _player.global_position.y > 3.5:
 			creaked = true
 			_sound(Synth.creak())
-			_goal("Your parents' room")
+			_goal("The whispering is coming from Mom and Dad's room.")
 		await get_tree().physics_frame
 	if Game.stage != Game.Stage.BLACKOUT:
 		return
@@ -143,7 +143,7 @@ func _act3() -> void:
 	_sound(Synth.sting())
 	_anim("idle")
 	_face_player()
-	_goal("HIDE! Click the wardrobe or the closet")
+	_goal("Hide! The wardrobe or the closet, now!")
 	var left: float = 10.0
 	while _hiding_in() == null and left > 0.0:
 		left -= get_physics_process_delta_time()
@@ -170,7 +170,7 @@ func _visit(spot: CLOSET, there: Array[Vector3], away: Array[Vector3], line: Str
 	_visiting = true
 	chasing = false
 	_santa.show()
-	_set_goal("Stay inside. Don't get out.")
+	_set_goal("Stay in here. Don't move.")
 	await _walk(there, spot, 1.6)
 	if spot.occupied:
 		_anim("idle")
@@ -191,14 +191,14 @@ func _visit(spot: CLOSET, there: Array[Vector3], away: Array[Vector3], line: Str
 		await _charge(spot.front)
 		_visiting = false
 		return false
-	_set_goal("He's leaving. Wait...")
+	_set_goal("I think he's leaving. Wait...")
 	await _walk(away, spot, 1.1)
 	_santa.hide()
 	_visiting = false
 	if not spot.occupied:
 		_set_goal("")
 	else:
-		_set_goal("It's quiet. [Click] to get out.")
+		_set_goal("It's quiet. I can get out now. ([Click])")
 	return true
 
 
@@ -249,9 +249,9 @@ func _act4() -> void:
 	_calm()
 	_left_sprigs = SPRIGS.duplicate()
 	for data: Array in SPRIGS:
-		var sprig := _use("Tear down the mistletoe", data[1], Vector3(0.5, 0.5, 0.5))
+		var sprig := _use("Tear down the mistletoe", data[1], Vector3(0.7, 0.9, 0.7))
 		sprig.hold_time = 1.5
-		var leaves := _box(data[1], Vector3(0.3, 0.2, 0.3), Color(0.1, 0.6, 0.2), true)
+		var leaves := _mistletoe(data[1])
 		sprig.interacted.connect(func() -> void:
 			sprig.queue_free()
 			leaves.queue_free()
@@ -332,16 +332,16 @@ func _update_hint(here: Vector3) -> void:
 		for spot: CLOSET in _closets:
 			if nearest == null or here.distance_to(spot.front) < here.distance_to(nearest.front):
 				nearest = spot
-		_set_goal("He's behind you! Hide.\nNearest: " + nearest.place)
+		_set_goal("He's right behind me! Hide! Closest is " + nearest.place + ".")
 	elif _player.is_hidden:
-		_set_goal("It's quiet. [Click] to get out.")
+		_set_goal("It's quiet. I can get out now. ([Click])")
 	elif not _looped:
-		_set_goal("Get out the front door")
+		_set_goal("I have to get out through the front door.")
 	else:
 		var names: PackedStringArray = []
 		for data: Array in _left_sprigs:
 			names.append(data[0])
-		_set_goal("Tear down the mistletoe (%d left)\n%s" % [names.size(), ", ".join(names)])
+		_set_goal("That mistletoe is keeping me in. Still hanging: %s." % ", ".join(names))
 
 
 func _set_goal(text: String) -> void:
@@ -387,7 +387,7 @@ func _act5() -> void:
 	var door := get_node("../../House/Doors/Door") as Door
 	door.is_locked = false
 	door.open_to(95.0 * door._side_of(_player.global_position), 0.6)
-	_goal("RUN to the police car outside")
+	_goal("The police car! Run!")
 	# The yard has no collision of its own, and the car has to be solid.
 	for data: Array in [[Vector3(7.0, -0.21, 18.5), Vector3(50.0, 0.4, 40.0)],
 			[Vector3(5.6, 0.9, 7.0), Vector3(3.6, 1.4, 1.6)]]:
@@ -531,6 +531,31 @@ func _use(prompt: String, at: Vector3, size: Vector3) -> Interactable:
 	thing.add_child(shape)
 	add_child(thing)
 	return thing
+
+
+## A hanging bunch: stem up to the ceiling, leaves, white berries and a red ribbon.
+func _mistletoe(at: Vector3) -> Node3D:
+	var bunch := Node3D.new()
+	bunch.position = at
+	add_child(bunch)
+	var top: float = (3.99 if at.y < 4.0 else 8.27) - at.y  # up to this floor's ceiling
+	var parts: Array = [[Vector3(0, top / 2.0, 0), Vector3(0.025, top, 0.025), Color(0.25, 0.18, 0.08), Vector3.ZERO],
+		[Vector3(0, 0.1, 0), Vector3(0.14, 0.07, 0.14), Color(0.7, 0.05, 0.05), Vector3.ZERO]]
+	for i in 10:
+		var turn: float = i * TAU / 10.0
+		var low: float = -0.08 if i % 2 == 0 else 0.0
+		parts.append([Vector3(cos(turn) * 0.13, low, sin(turn) * 0.13), Vector3(0.22, 0.03, 0.09),
+			Color(0.12, 0.45, 0.15), Vector3(0.0, -turn, -0.5)])
+	for i in 5:
+		var turn: float = i * TAU / 5.0
+		parts.append([Vector3(cos(turn) * 0.06, -0.12, sin(turn) * 0.06), Vector3.ONE * 0.05,
+			Color(0.95, 0.95, 0.9), Vector3.ZERO])
+	for part: Array in parts:
+		var piece := _box(Vector3.ZERO, part[1], part[2], true)
+		piece.reparent(bunch, false)
+		piece.position = part[0]
+		piece.rotation = part[3]
+	return bunch
 
 
 func _box(at: Vector3, size: Vector3, color: Color, glow: bool = false) -> MeshInstance3D:
