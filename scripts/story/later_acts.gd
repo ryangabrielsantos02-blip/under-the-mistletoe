@@ -19,6 +19,9 @@ const LOOP_SPOT := Vector3(7.0, 0.5, -7.0)   # where the stretched hall drops yo
 
 var mistletoes: int = 0
 var chasing: bool = false
+const KITCHEN_WINDOW := preload("res://scripts/story/kitchen_window.gd")
+
+var _window: KITCHEN_WINDOW
 var _step: int = 0            # act 2 progress
 var _trail: Array[Vector3] = []
 var _calm_from: Vector3 = Vector3.INF
@@ -62,6 +65,11 @@ func _ready() -> void:
 	_game.finished.connect(func(survived: bool) -> void: _survived = survived)
 	_build_closets.call_deferred()
 	Game.stage_changed.connect(_on_stage_changed)
+	# On the east wall past the fridge.
+	_window = KITCHEN_WINDOW.new()
+	_window.position = Vector3(15.12, 2.0, -9.9)
+	_window.rotation.y = -PI / 2.0
+	add_child(_window)
 
 
 # ------------------------------------------------------------ act 2
@@ -70,10 +78,13 @@ func start_act2() -> void:
 	_step = 1
 	Game.set_clock(23 * 60 + 38)
 	_sound(Synth.sting())
-	_goal("What was that bang? It came from the kitchen.")
-	var window := _use("Close the window", Vector3(13.8, 1.9, -17.0), Vector3(1.4, 1.0, 0.3))
+	_window.set_open(true)  # it bangs open
+	_sound(preload("res://assets/audio/sfx/door_close.ogg"))
+	_goal("What was that bang? The window by the fridge...")
+	var window := _use("Close the window", Vector3(14.9, 2.0, -9.9), Vector3(0.4, 1.5, 1.5))
 	await window.interacted
 	window.queue_free()
+	_window.set_open(false)
 	await _say("You", "I literally just locked this. Did someone pry it open?")
 
 	Game.set_clock(23 * 60 + 45)
@@ -83,11 +94,9 @@ func start_act2() -> void:
 	var tv := _use("Turn off the TV", _mesh_center("TV_03", Vector3(15.0, 1.5, -3.0)) + Vector3(-0.4, 0, 0), Vector3(0.6, 1.1, 1.4))
 	await tv.interacted
 	tv.queue_free()
-	for i in 6:   # boot prints from the door to the closet
-		_box(Vector3(5.6 + 0.25 * (i % 2), 0.012, -2.6 - 0.5 * i), Vector3(0.14, 0.02, 0.28), Color(0.1, 0.07, 0.04))
-
 	_step = 3
-	_goal("Wet boot prints... where do they go?")
+	_sound(Synth.knock())
+	_goal("Something just thumped inside the closet.")
 	var door := _use("Open the closet", _mesh_center("closet_door_02", Vector3(9.0, 1.5, -6.0)), Vector3(0.4, 2.2, 0.8))
 	await door.interacted
 	door.queue_free()
@@ -120,7 +129,7 @@ func _act3() -> void:
 		await _yard.play()
 		if not _yard.done:
 			return
-	_goal("The prints lead upstairs. ([F] flashlight)")
+	_goal("That came from upstairs. Inside the house. ([F] flashlight)")
 	var creaked: bool = false
 	while Game.stage == Game.Stage.BLACKOUT and not (_player.global_position.y > 3.5 and _player.global_position.z < -11.0):
 		if not creaked and _player.global_position.y > 3.5:
