@@ -3,6 +3,11 @@ extends Node3D
 
 const BLACKOUT_SCRIPT := preload("res://scripts/world/blackout.gd")
 const SANTA: PackedScene = preload("res://assets/characters/SantaClaus_B.fbx")
+const ANIMS := preload("res://scripts/story/santa_anims.gd")
+const BACK_YARD := preload("res://scripts/story/back_yard.gd")
+const UNDER_BED := Vector3(10.4, 4.25, -15.2)
+const CRAWL_TO := Vector3(10.4, 4.25, -13.0)
+const WARDROBE := Vector3(7.25, 4.25, -12.9)  # floor under its centre
 const BED := Vector3(8.8, 4.35, -4.0)
 const LOOP_SPOT := Vector3(7.0, 0.5, -7.0)   # where the stretched hall drops you
 
@@ -13,6 +18,8 @@ var _trail: Array[Vector3] = []
 var _calm_from: Vector3 = Vector3.INF
 var _busy: bool = false       # a scene is playing
 var _santa: Node3D
+var _anims: AnimationPlayer
+var _yard: Node3D
 var _closet: Interactable     # the wardrobe to hide in
 var _escaped: bool = false
 
@@ -28,6 +35,10 @@ func _ready() -> void:
 	_santa.scale = Vector3.ONE * 1.2
 	_santa.visible = false
 	add_child(_santa)
+	_anims = ANIMS.load_onto(_santa, ["crawling", "run", "idle"])
+	_yard = BACK_YARD.new()
+	_yard.name = "BackYard"
+	add_child(_yard)
 	Game.stage_changed.connect(_on_stage_changed)
 
 
@@ -51,7 +62,7 @@ func start_act2() -> void:
 	await tv.interacted
 	tv.queue_free()
 	for i in 6:   # boot prints from the door to the closet
-		_box(Vector3(5.6 + 0.25 * (i % 2), 0.43, -2.6 - 0.5 * i), Vector3(0.14, 0.02, 0.28), Color(0.1, 0.07, 0.04))
+		_box(Vector3(5.6 + 0.25 * (i % 2), 0.012, -2.6 - 0.5 * i), Vector3(0.14, 0.02, 0.28), Color(0.1, 0.07, 0.04))
 
 	_step = 3
 	_goal("Wet boot prints... follow them")
@@ -80,41 +91,93 @@ func start_act2() -> void:
 # ------------------------------------------------------------ act 3
 
 func _act3() -> void:
-	_goal("[F] Flashlight\nGo upstairs to your parents' room")
+	# The yard plays once. After a loop you go straight upstairs.
+	if not _yard.done:
+		if _yard.running:
+			return
+		await _yard.play()
+		if not _yard.done:
+			return
+	_goal("[F] Flashlight\nThe wet prints lead upstairs")
+	var creaked: bool = false
 	while Game.stage == Game.Stage.BLACKOUT and not (_player.global_position.y > 3.5 and _player.global_position.z < -11.0):
+		if not creaked and _player.global_position.y > 3.5:
+			creaked = true
+			_sound(Synth.creak())
+			_goal("Your parents' room")
 		await get_tree().physics_frame
 	if Game.stage != Game.Stage.BLACKOUT:
 		return
 	_ensure_closet()
-	_santa.position = Vector3(10.5, 3.2, -15.0)   # crawls up from by the bed
+
+	# He drags himself out from under the bed.
+	_santa.position = UNDER_BED
+	_santa.rotation.y = 0.0   # head first, out into the room
+	_anim("crawling", 0.7)
 	_santa.show()
-	_face_player()
+	_sound(Synth.creak())
+	var crawl := create_tween()
+	crawl.tween_property(_santa, "position", CRAWL_TO, 3.0)
+	await crawl.finished
 	_sound(Synth.sting())
-	create_tween().tween_property(_santa, "position:y", 4.25, 1.5)
+	_anim("idle")
+	_face_player()
 	_goal("HIDE! The wardrobe!")
-	var left: float = 14.0
+	var left: float = 10.0
 	while not _player.is_hidden and left > 0.0:
 		left -= get_physics_process_delta_time()
 		await get_tree().physics_frame
 	if not _player.is_hidden:
-		_caught()
+		await _charge()
 		return
-	await _say("Santa", "The clock doesn't strike twelve until I'm done with you... Tick-tock.")
+
+	# He comes up to the slats.
+	_anim("idle")
+	create_tween().tween_property(_santa, "position", WARDROBE + Vector3(1.25, 0, 0), 1.6)
+	_santa.rotation.y = -PI / 2.0
+
+	# Come out while he is still here and he runs.
+	_dialogue.say("Santa", "The clock doesn't strike twelve until I'm done with you... Tick-tock.", 3.5)
+	left = 3.5
+	while left > 0.0 and _player.is_hidden:
+		left -= get_physics_process_delta_time()
+		await get_tree().physics_frame
+	if not _player.is_hidden:
+		await _charge()
+		return
 	_goal("HOLD SPACE to hold your breath")
 	var held: float = 0.0
 	left = 8.0
-	while held < 3.0 and left > 0.0:
+	while held < 3.0 and left > 0.0 and _player.is_hidden:
 		var delta: float = get_physics_process_delta_time()
 		held = held + delta if Input.is_action_pressed("ui_accept") else 0.0
 		left -= delta
 		await get_tree().physics_frame
 	if held < 3.0:
-		_caught()
+		await _charge()
 		return
 	await _say("Santa", "Fine. Let's play hide-and-seek.")
 	_santa.hide()
-	_player.set_hidden(false)
+	_leave_closet()
 	Game.set_stage(Game.Stage.SEARCH)
+
+
+## The first time he runs.
+func _charge() -> void:
+	_anim("run", 1.2)
+	_face_player()
+	_sound(Synth.sting())
+	var rush := create_tween()
+	rush.tween_property(_santa, "position", _player.stand_position(), 0.7)
+	await rush.finished
+	_caught()
+
+
+func _anim(clip: String, speed: float = 1.0) -> void:
+	if _anims.has_animation("custom/" + clip):
+		if _anims.current_animation != "custom/" + clip:
+			_anims.play("custom/" + clip, 0.2)
+		_anims.speed_scale = speed
 
 
 # ------------------------------------------------------------ act 4
@@ -173,6 +236,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			_santa.position += to.normalized() * step
 			step = 0.0
+	_anim("run", 0.6)
 	_face_player()
 	if _santa.position.distance_to(here) < 0.9:
 		_caught()
@@ -248,6 +312,7 @@ func _act5() -> void:
 	camera.make_current()
 	_santa.position = Vector3(9.8, 4.3, -1.0)   # at your window, waving
 	_santa.rotation.y = 0.0
+	_anim("idle")
 	_santa.show()
 	var wave := create_tween().set_loops(6)
 	wave.tween_property(_santa, "rotation:z", 0.15, 0.4)
@@ -277,11 +342,48 @@ func _on_stage_changed(stage: int) -> void:
 func _ensure_closet() -> void:
 	if _closet != null:
 		return
-	var at: Vector3 = _mesh_center("Wardrobe", Vector3(7.5, 5.2, -14.0))
-	_closet = _use("Hide in the wardrobe", at, Vector3(1.6, 1.9, 0.7))
+	_build_wardrobe()
+	_closet = _use("Hide in the wardrobe", WARDROBE + Vector3(0, 1.4, 0), Vector3(0.92, 2.8, 1.6))
 	_closet.interacted.connect(func() -> void:
-		_player.set_hidden(not _player.is_hidden, Vector3(at.x, 4.3, at.z))
-		_closet.prompt_text = "Come out" if _player.is_hidden else "Hide in the wardrobe")
+		_player.set_hidden(true, Vector3(WARDROBE.x, 4.3, WARDROBE.z))
+		_player.rotation.y = -PI / 2.0   # looking out through the slats
+		_player.get_node("Head").rotation.x = 0.0)
+
+
+## Against the west wall of the parents' room. The slats leave gaps to see through.
+func _build_wardrobe() -> void:
+	var wood := Color(0.2, 0.11, 0.06)
+	for side: float in [-1.0, 1.0]:
+		_box(WARDROBE + Vector3(0, 1.35, side * 0.73), Vector3(0.8, 2.7, 0.06), wood)
+		_box(WARDROBE + Vector3(0.38, 1.35, side * 0.4), Vector3(0.05, 2.7, 0.1), wood)
+	_box(WARDROBE + Vector3(-0.37, 1.35, 0), Vector3(0.04, 2.7, 1.46), wood)
+	_box(WARDROBE + Vector3(0, 2.72, 0), Vector3(0.84, 0.06, 1.56), wood)
+	_box(WARDROBE + Vector3(0.38, 0.6, 0), Vector3(0.05, 1.2, 1.46), wood)
+	_box(WARDROBE + Vector3(0.38, 2.35, 0), Vector3(0.05, 0.75, 1.46), wood)
+	for i in 5:
+		_box(WARDROBE + Vector3(0.38, 1.3 + i * 0.16, 0), Vector3(0.05, 0.08, 1.46), wood)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var solid := BoxShape3D.new()
+	solid.size = Vector3(0.8, 2.7, 1.5)
+	shape.shape = solid
+	body.position = WARDROBE + Vector3(0, 1.35, 0)
+	body.add_child(shape)
+	add_child(body)
+
+
+func _leave_closet() -> void:
+	_player.set_hidden(false)
+
+
+## The wardrobe is not a HideSpot, so getting out of it is handled here.
+func _unhandled_input(event: InputEvent) -> void:
+	if not _player.is_hidden or _player.hide_spot != null or _player.frozen:
+		return
+	var click := event as InputEventMouseButton
+	if (click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT) \
+			or event.is_action_pressed("interact"):
+		_leave_closet()
 
 
 func _use(prompt: String, at: Vector3, size: Vector3) -> Interactable:
@@ -336,7 +438,7 @@ func _black(alpha: float, text: String = "") -> CanvasLayer:
 
 func _face_player() -> void:
 	var to: Vector3 = _player.global_position - _santa.position
-	_santa.rotation.y = atan2(to.x, to.z) + PI   # the model faces -Z
+	_santa.rotation.y = atan2(to.x, to.z)   # the model faces +Z
 
 
 func _say(speaker: String, text: String) -> void:
