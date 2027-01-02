@@ -310,6 +310,10 @@ func _ask() -> void:
 	var answer: int = await dialogue.choose("Santa", question[0], ["Yes.", "No.", "(Stay silent)"], answer_time)
 	if _done or Game.stage != Game.Stage.SEARCH:
 		return
+	# A noise pulled him away mid-question: he leaves without looking inside.
+	if state != State.SEARCH:
+		_asking = false
+		return
 	if not _player.is_hidden:
 		_asking = false
 		start_chase(0.0)

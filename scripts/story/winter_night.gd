@@ -3,10 +3,10 @@ extends Node3D
 ##  - the Silent Night props, placed by testing the real house with rays and shape queries,
 ##  - the window glass made see-through,
 ##  - snow falling over the whole town, but never inside the house.
-## The props load from res://assets/silentnight/models/<name>/<name>.glb. Without them the
+## The props load from res://assets/silentnight/<name>/<name>.glb. Without them the
 ## props are simply skipped; the snow and the glass still work.
 
-const PACK: String = "res://assets/silentnight/models/%s/%s.glb"
+const PACK: String = "res://assets/silentnight/%s/%s.glb"
 const UP: Vector3 = Vector3.UP
 
 @export_group("Snow")
@@ -83,8 +83,8 @@ func _decor() -> void:
 			if around != Vector3.INF:
 				_place("gift_box_torn", around, randf() * TAU, false)
 		if tree == null:
-			push_warning("Silent Night models not found in res://assets/silentnight/models")
-	var sign_pos: Vector3 = _wall_point(living, 1.9, 7.0)
+			push_warning("Silent Night models not found in res://assets/silentnight")
+	var sign_pos: Vector3 = _wall_point(living, 2.6, 7.0)
 	if sign_pos != Vector3.INF:
 		var normal: Vector3 = _last_normal
 		var sign_node := _place("sign_noel_neon", sign_pos + normal * 0.06, 0.0, false)
@@ -109,7 +109,7 @@ func _decor() -> void:
 	_wreath()
 
 	# The street: two candy-cane lamps and the snowman in the front yard.
-	for x: float in [snowman_start.x - 7.0, snowman_start.x + 7.0]:
+	for x: float in [snowman_start.x - 7.0, snowman_start.x + 4.0]:
 		var lamp := _place("lamppost_candy_cane", Vector3(x, 0.0, snowman_start.z + 1.0), PI, false)
 		if lamp != null:
 			_outside_light(Vector3(x, 2.7, snowman_start.z + 0.4))
@@ -266,6 +266,9 @@ func _wall_point(center: Vector3, height: float, max_range: float) -> Vector3:
 		var from: Vector3 = Vector3(center.x, center.y + height, center.z)
 		var hit: Dictionary = _ray(from, from + dir * max_range)
 		if hit.is_empty() or absf(hit["normal"].y) > 0.3:
+			continue
+		# Windows have no collision, so a ray can leave the house: skip those walls.
+		if not Rect2(house_min, house_max - house_min).has_point(Vector2(hit["position"].x, hit["position"].z)):
 			continue
 		var d: float = from.distance_to(hit["position"])
 		if d > best_d and d > 2.0:

@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://ckj0sk6pr0ae8" path="res://scripts/story/santa_event.gd" id="5_santa"]
 [ext_resource type="Script" uid="uid://da2no12oyqlim" path="res://scripts/story/intro_event.gd" id="6_intro"]
 [ext_resource type="Script" uid="uid://dvu1tn5lr5hr3" path="res://scripts/story/tick.gd" id="7_tick"]
+[ext_resource type="Script" path="res://scripts/story/winter_night.gd" id="8_winter"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -38,3 +39,6 @@ script = ExtResource("6_intro")
 
 [node name="Tick" type="Node" parent="Story" unique_id=230357223]
 script = ExtResource("7_tick")
+
+[node name="WinterNight" type="Node3D" parent="Story"]
+script = ExtResource("8_winter")
