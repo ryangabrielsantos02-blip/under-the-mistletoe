@@ -8,6 +8,12 @@ const BACK_YARD := preload("res://scripts/story/back_yard.gd")
 const UNDER_BED := Vector3(10.4, 4.25, -15.2)
 const CRAWL_TO := Vector3(10.4, 4.25, -13.0)
 const WARDROBE := Vector3(7.25, 4.25, -12.9)  # floor under its centre
+const CLOSET := preload("res://scripts/story/closet.gd")
+const HIDE_GAME := preload("res://scripts/ui/hide_game.gd")
+const DREAD := preload("res://scripts/ui/dread.gd")
+const ROOM_DOOR := Vector3(9.8, 4.25, -11.6)
+const SPRIGS: Array = [["living room", Vector3(11.8, 2.0, -1.2)], ["kitchen", Vector3(13.0, 2.1, -14.5)],
+	["upstairs hall", Vector3(8.5, 6.0, -8.5)]]
 const BED := Vector3(8.8, 4.35, -4.0)
 const LOOP_SPOT := Vector3(7.0, 0.5, -7.0)   # where the stretched hall drops you
 
@@ -20,7 +26,16 @@ var _busy: bool = false       # a scene is playing
 var _santa: Node3D
 var _anims: AnimationPlayer
 var _yard: Node3D
-var _closet: Interactable     # the wardrobe to hide in
+var _closets: Array = []
+var _wardrobe: Interactable
+var _game: HIDE_GAME
+var _dread: DREAD
+var _visiting: bool = false   # he is standing outside your closet
+var _survived: bool = false
+var _walked: Array[Vector3] = []   # where he has been this chase
+var _left_sprigs: Array = []
+var _looped: bool = false     # you have found out the door will not get closer
+var _goal_text: String = ""
 var _escaped: bool = false
 
 @onready var _player: CharacterBody3D = get_tree().get_first_node_in_group("player")
@@ -39,6 +54,13 @@ func _ready() -> void:
 	_yard = BACK_YARD.new()
 	_yard.name = "BackYard"
 	add_child(_yard)
+	_game = HIDE_GAME.new()
+	add_child(_game)
+	_dread = DREAD.new()
+	_dread.santa = _santa
+	add_child(_dread)
+	_game.finished.connect(func(survived: bool) -> void: _survived = survived)
+	_build_closets.call_deferred()
 	Game.stage_changed.connect(_on_stage_changed)
 
 
@@ -108,7 +130,6 @@ func _act3() -> void:
 		await get_tree().physics_frame
 	if Game.stage != Game.Stage.BLACKOUT:
 		return
-	_ensure_closet()
 
 	# He drags himself out from under the bed.
 	_santa.position = UNDER_BED
@@ -122,53 +143,94 @@ func _act3() -> void:
 	_sound(Synth.sting())
 	_anim("idle")
 	_face_player()
-	_goal("HIDE! The wardrobe!")
+	_goal("HIDE! Click the wardrobe or the closet")
 	var left: float = 10.0
-	while not _player.is_hidden and left > 0.0:
+	while _hiding_in() == null and left > 0.0:
 		left -= get_physics_process_delta_time()
 		await get_tree().physics_frame
-	if not _player.is_hidden:
-		await _charge()
+	var spot: CLOSET = _hiding_in()
+	if spot == null:
+		await _charge(_player.stand_position())
 		return
-
-	# He comes up to the slats.
-	_anim("idle")
-	create_tween().tween_property(_santa, "position", WARDROBE + Vector3(1.25, 0, 0), 1.6)
-	_santa.rotation.y = -PI / 2.0
-
-	# Come out while he is still here and he runs.
-	_dialogue.say("Santa", "The clock doesn't strike twelve until I'm done with you... Tick-tock.", 3.5)
-	left = 3.5
-	while left > 0.0 and _player.is_hidden:
-		left -= get_physics_process_delta_time()
-		await get_tree().physics_frame
-	if not _player.is_hidden:
-		await _charge()
-		return
-	_goal("HOLD SPACE to hold your breath")
-	var held: float = 0.0
-	left = 8.0
-	while held < 3.0 and left > 0.0 and _player.is_hidden:
-		var delta: float = get_physics_process_delta_time()
-		held = held + delta if Input.is_action_pressed("ui_accept") else 0.0
-		left -= delta
-		await get_tree().physics_frame
-	if held < 3.0:
-		await _charge()
+	# If you got a long way off, he is simply waiting down there.
+	if _santa.position.distance_to(spot.front) > 5.0:
+		_santa.position = spot.front + (spot.front - spot.inside).normalized() * 2.5
+	var away: Array[Vector3] = [ROOM_DOOR]
+	if spot.front.y < 3.0:
+		away = [spot.front + Vector3(3.0, 0.0, 0.0)]
+	var there: Array[Vector3] = [spot.front]
+	if not await _visit(spot, there, away, "The clock doesn't strike twelve until I'm done with you... Tick-tock."):
 		return
 	await _say("Santa", "Fine. Let's play hide-and-seek.")
-	_santa.hide()
-	_leave_closet()
 	Game.set_stage(Game.Stage.SEARCH)
 
 
-## The first time he runs.
-func _charge() -> void:
+## He comes to your closet and listens. False if he got you.
+func _visit(spot: CLOSET, there: Array[Vector3], away: Array[Vector3], line: String) -> bool:
+	_visiting = true
+	chasing = false
+	_santa.show()
+	_set_goal("Stay inside. Don't get out.")
+	await _walk(there, spot, 1.6)
+	if spot.occupied:
+		_anim("idle")
+		_face_player()
+		if line != "":
+			_dialogue.say("Santa", line, 3.0)
+		var left: float = 3.0 if line != "" else 1.0
+		while left > 0.0 and spot.occupied:
+			left -= get_physics_process_delta_time()
+			await get_tree().physics_frame
+	_survived = false
+	if spot.occupied:
+		_game.start()
+		while _game.running and spot.occupied:
+			await get_tree().physics_frame
+		_game.stop()
+	if not spot.occupied or not _survived:
+		await _charge(spot.front)
+		_visiting = false
+		return false
+	_set_goal("He's leaving. Wait...")
+	await _walk(away, spot, 1.1)
+	_santa.hide()
+	_visiting = false
+	if not spot.occupied:
+		_set_goal("")
+	else:
+		_set_goal("It's quiet. [Click] to get out.")
+	return true
+
+
+## Moves him point by point. Stops short if you climb out on the way.
+func _walk(points: Array[Vector3], spot: CLOSET, speed: float) -> void:
+	_anim("run", speed * 0.3)
+	var started_inside: bool = spot.occupied
+	for point: Vector3 in points:
+		while _santa.position.distance_to(point) > 0.05:
+			if started_inside and not spot.occupied:
+				return
+			var to: Vector3 = point - _santa.position
+			_santa.rotation.y = atan2(to.x, to.z)
+			_santa.position = _santa.position.move_toward(point, speed * get_physics_process_delta_time())
+			await get_tree().physics_frame
+
+
+func _hiding_in() -> CLOSET:
+	for spot: CLOSET in _closets:
+		if spot.occupied:
+			return spot
+	return null
+
+
+## He runs at you.
+func _charge(at: Vector3) -> void:
+	_game.stop()
 	_anim("run", 1.2)
 	_face_player()
 	_sound(Synth.sting())
 	var rush := create_tween()
-	rush.tween_property(_santa, "position", _player.stand_position(), 0.7)
+	rush.tween_property(_santa, "position", at, 0.7)
 	await rush.finished
 	_caught()
 
@@ -183,36 +245,43 @@ func _anim(clip: String, speed: float = 1.0) -> void:
 # ------------------------------------------------------------ act 4
 
 func _act4() -> void:
-	_ensure_closet()
+	# Coming straight from the closet, he is already gone.
 	_calm()
-	_goal("Get out the front door")
-	for data: Array in [["Living room", Vector3(11.8, 2.0, -1.2)], ["Kitchen", Vector3(13.0, 2.1, -14.5)],
-			["Upstairs hall", Vector3(8.5, 6.0, -8.5)]]:
+	_left_sprigs = SPRIGS.duplicate()
+	for data: Array in SPRIGS:
 		var sprig := _use("Tear down the mistletoe", data[1], Vector3(0.5, 0.5, 0.5))
 		sprig.hold_time = 1.5
 		var leaves := _box(data[1], Vector3(0.3, 0.2, 0.3), Color(0.1, 0.6, 0.2), true)
 		sprig.interacted.connect(func() -> void:
 			sprig.queue_free()
 			leaves.queue_free()
+			_left_sprigs.erase(data)
 			mistletoes += 1
+			_looped = true
 			_sound(Synth.sting())
-			_goal("Mistletoe torn down: %d / 3" % mistletoes)
 			if mistletoes == 3:
 				Game.set_stage(Game.Stage.ENDING))
 
 
 func _physics_process(delta: float) -> void:
-	if Game.stage != Game.Stage.SEARCH or _busy:
+	_update_closets()
+	if Game.stage != Game.Stage.SEARCH or _busy or _visiting:
 		return
 	var here: Vector3 = _player.global_position
+	_update_hint(here)
 	# The hall stretches: near the front door you end up back by the stairs.
 	if mistletoes < 3 and here.y < 2.0 and Vector2(here.x - 5.6, here.z + 1.8).length() < 1.5:
 		_player.global_position = LOOP_SPOT
 		_calm()
+		_looped = true
 		_say("You", "The door isn't getting any closer. Something is keeping it shut.")
 		return
 	if _player.is_hidden:
-		_calm()
+		var spot: CLOSET = _hiding_in()
+		if spot != null and chasing:
+			_come_looking(spot)
+		else:
+			_calm()
 		return
 	if not chasing:
 		# He comes back once you have moved well away, starting where you were.
@@ -223,6 +292,8 @@ func _physics_process(delta: float) -> void:
 			_santa.position = _calm_from
 			_santa.show()
 			_trail.clear()
+			_walked.assign([_calm_from])
+			_sound(Synth.sting())
 		return
 	# He walks your own footsteps, so he never needs to path through walls.
 	if _trail.is_empty() or _trail[-1].distance_to(here) > 0.4:
@@ -233,6 +304,7 @@ func _physics_process(delta: float) -> void:
 		if to.length() <= step:
 			step -= to.length()
 			_santa.position = _trail.pop_front()
+			_walked.append(_santa.position)
 		else:
 			_santa.position += to.normalized() * step
 			step = 0.0
@@ -242,10 +314,47 @@ func _physics_process(delta: float) -> void:
 		_caught()
 
 
+## You shut yourself in while he was after you.
+func _come_looking(spot: CLOSET) -> void:
+	var there: Array[Vector3] = _trail.duplicate()
+	there.append(spot.front)
+	var away: Array[Vector3] = _walked.duplicate()
+	away.reverse()
+	away = away.slice(0, 12)
+	if await _visit(spot, there, away, ""):
+		_calm()
+
+
+## Always say what to do next.
+func _update_hint(here: Vector3) -> void:
+	if chasing and not _player.is_hidden:
+		var nearest: CLOSET = null
+		for spot: CLOSET in _closets:
+			if nearest == null or here.distance_to(spot.front) < here.distance_to(nearest.front):
+				nearest = spot
+		_set_goal("He's behind you! Hide.\nNearest: " + nearest.place)
+	elif _player.is_hidden:
+		_set_goal("It's quiet. [Click] to get out.")
+	elif not _looped:
+		_set_goal("Get out the front door")
+	else:
+		var names: PackedStringArray = []
+		for data: Array in _left_sprigs:
+			names.append(data[0])
+		_set_goal("Tear down the mistletoe (%d left)\n%s" % [names.size(), ", ".join(names)])
+
+
+func _set_goal(text: String) -> void:
+	if text != _goal_text:
+		_goal_text = text
+		_goal(text)
+
+
 func _calm() -> void:
 	chasing = false
 	_santa.hide()
 	_trail.clear()
+	_walked.clear()
 	_calm_from = Vector3.INF
 
 
@@ -255,6 +364,7 @@ func _caught() -> void:
 	Game.loop += 1
 	_sound(Synth.sting())
 	var black := _black(1.0)
+	_goal_text = ""
 	_player.set_hidden(false)
 	_player.frozen = true
 	_player.global_position = BED
@@ -339,15 +449,43 @@ func _on_stage_changed(stage: int) -> void:
 		_act5.call_deferred()
 
 
-func _ensure_closet() -> void:
-	if _closet != null:
-		return
+func _build_closets() -> void:
 	_build_wardrobe()
-	_closet = _use("Hide in the wardrobe", WARDROBE + Vector3(0, 1.4, 0), Vector3(0.92, 2.8, 1.6))
-	_closet.interacted.connect(func() -> void:
-		_player.set_hidden(true, Vector3(WARDROBE.x, 4.3, WARDROBE.z))
-		_player.rotation.y = -PI / 2.0   # looking out through the slats
-		_player.get_node("Head").rotation.x = 0.0)
+	var doors: Node = get_node("../../House/Doors")
+	for data: Dictionary in [
+		{"place": "the wardrobe", "at": WARDROBE + Vector3(0, 1.4, 0), "size": Vector3(0.92, 2.8, 1.6),
+			"inside": Vector3(WARDROBE.x, 4.3, WARDROBE.z), "yaw": -PI / 2.0,
+			"front": WARDROBE + Vector3(1.25, 0, 0), "slats": false},
+		{"place": "the front hall closet", "at": Vector3(5.85, 1.5, -4.73), "size": Vector3(1.86, 3.0, 0.1),
+			"inside": Vector3(5.85, 0.02, -5.3), "yaw": PI, "front": Vector3(5.85, 0.0, -3.7),
+			"doors": ["closet_door", "closet_door_01"]},
+		{"place": "the living room closet", "at": Vector3(9.21, 1.45, -5.4), "size": Vector3(0.1, 2.9, 0.8),
+			"inside": Vector3(8.65, 0.02, -5.4), "yaw": -PI / 2.0, "front": Vector3(10.4, 0.0, -5.4),
+			"doors": ["closet_door_02"]},
+		{"place": "your parents' closet", "at": Vector3(11.58, 5.7, -12.07), "size": Vector3(1.22, 3.0, 0.08),
+			"inside": Vector3(11.58, 4.3, -11.55), "yaw": 0.0, "front": Vector3(11.4, 4.25, -13.1),
+			"doors": ["closet_door_03"]},
+	]:
+		var spot: CLOSET = CLOSET.new()
+		spot.setup(data)
+		for id: String in data.get("doors", []):
+			spot.doors.append(doors.get_node(id))
+		add_child(spot)
+		spot.set_enabled(false)
+		_closets.append(spot)
+
+
+## Closets can be used once the lights are out. Before that the doors just open.
+func _update_closets() -> void:
+	var usable: bool = Game.stage == Game.Stage.BLACKOUT or Game.stage == Game.Stage.SEARCH
+	var slats: bool = false
+	for spot: CLOSET in _closets:
+		if spot.enabled != usable:
+			spot.set_enabled(usable)
+		if spot.occupied and not _player.is_hidden:
+			spot.leave()
+		slats = slats or (spot.occupied and spot.slats)
+	_dread.show_slats(slats)
 
 
 ## Against the west wall of the parents' room. The slats leave gaps to see through.
@@ -372,18 +510,14 @@ func _build_wardrobe() -> void:
 	add_child(body)
 
 
-func _leave_closet() -> void:
-	_player.set_hidden(false)
-
-
-## The wardrobe is not a HideSpot, so getting out of it is handled here.
+## Closets are not HideSpots, so getting out is handled here.
 func _unhandled_input(event: InputEvent) -> void:
 	if not _player.is_hidden or _player.hide_spot != null or _player.frozen:
 		return
 	var click := event as InputEventMouseButton
 	if (click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT) \
 			or event.is_action_pressed("interact"):
-		_leave_closet()
+		_player.set_hidden(false)
 
 
 func _use(prompt: String, at: Vector3, size: Vector3) -> Interactable:
