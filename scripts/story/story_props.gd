@@ -4,8 +4,8 @@ extends Node3D
 ## Block shapes for now; the Christmas models replace them later.
 
 const CHORES: Array[Dictionary] = [
-	{"id": "back_door", "prompt": "Lock the back door", "pos": Vector3(3.46, 1.2, -17.4),
-		"hit": Vector3(1.2, 2.4, 0.1)},
+	{"id": "back_door", "prompt": "Lock the back door", "pos": Vector3(11.6, 1.2, -17.25),
+		"hit": Vector3(2.4, 2.4, 0.1)},
 	{"id": "porch", "prompt": "Turn off the porch light", "pos": Vector3(6.6, 1.6, -2.4),
 		"hit": Vector3(0.4, 0.35, 0.15)},
 	{"id": "dishes", "prompt": "Put away the dishes", "pos": Vector3(13.8, 1.15, -16.9),
@@ -154,6 +154,18 @@ func _build(data: Dictionary) -> void:
 
 	chore.done_sound = {"back_door": Synth.rattle(), "porch": Synth.click(),
 		"dishes": Synth.clink()}.get(id)
+	# A floating hint, seen through walls until the chore is done.
+	var marker := Label3D.new()
+	marker.text = data["prompt"] + "\nv"
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.no_depth_test = true
+	marker.fixed_size = true
+	marker.pixel_size = 0.002
+	marker.font_size = 24
+	marker.modulate = Color(1.0, 0.85, 0.4, 0.85)
+	marker.position.y = 0.6
+	chore.add_child(marker)
+	chore.marker = marker
 	# The model already has the door, switch and plates, so these are only hit boxes.
 	if id == "porch":
 		chore.interacted.connect(func() -> void: (get_node("../House/Lights/Porch") as Light3D).hide())

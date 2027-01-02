@@ -6,6 +6,7 @@ extends Interactable
 
 var task_id: String = ""
 var result: Node3D = null
+var marker: Label3D = null  # the hint above it
 
 
 func _ready() -> void:
@@ -31,3 +32,5 @@ func interact(player: Node3D) -> void:
 
 func _refresh() -> void:
 	set_enabled(Game.stage == Game.Stage.CHORES and not task_id in Game.done_tasks)
+	if marker != null:
+		marker.visible = enabled

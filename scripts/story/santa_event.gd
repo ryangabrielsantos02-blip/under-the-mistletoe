@@ -56,8 +56,8 @@ func _on_stage_changed(stage: int) -> void:
 func update_goal() -> void:
 	var goal: String = ""
 	if Game.stage == Game.Stage.CHORES:
-		var chores: Dictionary = {"back_door": "Lock the back door",
-			"porch": "Turn off the porch light", "dishes": "Put away the dishes"}
+		var chores: Dictionary = {"back_door": "Lock the back door (ground floor, far side)",
+			"porch": "Turn off the porch light (by the front door)", "dishes": "Put away the dishes (kitchen counter)"}
 		var lines: PackedStringArray = []
 		for id: String in chores:
 			if not id in Game.done_tasks:
@@ -126,7 +126,7 @@ func _visit() -> void:
 	await step.finished
 	_santa.hide()
 	_front_door.close_and_lock(0.15)
-	_play(door_close_sound if door_close_sound != null else Synth.slam())
+	_play(door_close_sound if door_close_sound != null else Synth.file_or("door_shut", Synth.slam))
 	await get_tree().create_timer(1.5, false).timeout
 	_player.frozen = false
 	await _dialogue.say("You", "Okay, yeah, that guy was definitely tweaking... Let me check the windows just in case.", 4.0)

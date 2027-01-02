@@ -96,7 +96,7 @@ func _footsteps(delta: float) -> void:
 	_walked = 0.0
 	if _step_audio == null:
 		_step_audio = AudioStreamPlayer.new()
-		_step_audio.stream = Synth.step()
+		_step_audio.stream = Synth.file_or("step", Synth.step)
 		_step_audio.volume_db = -10.0
 		add_child(_step_audio)
 	_step_audio.pitch_scale = randf_range(0.85, 1.15)

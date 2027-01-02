@@ -29,11 +29,11 @@ func _ready() -> void:
 	add_child(_audio)
 	# Stand-ins until real recordings are set.
 	if open_sound == null:
-		open_sound = Synth.creak()
+		open_sound = Synth.file_or("door_open", Synth.creak)
 	if shut_sound == null:
-		shut_sound = Synth.slam()
+		shut_sound = Synth.file_or("door_shut", Synth.slam)
 	if locked_sound == null:
-		locked_sound = Synth.rattle()
+		locked_sound = Synth.file_or("door_locked", Synth.rattle)
 
 
 func _physics_process(_delta: float) -> void:
