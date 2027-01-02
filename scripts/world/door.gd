@@ -29,11 +29,11 @@ func _ready() -> void:
 	add_child(_audio)
 	# Stand-ins until real recordings are set.
 	if open_sound == null:
-		open_sound = Synth.file_or("door_open", Synth.creak)
+		open_sound = preload("res://assets/audio/sfx/door_open.ogg")
 	if shut_sound == null:
-		shut_sound = Synth.file_or("door_shut", Synth.slam)
+		shut_sound = preload("res://assets/audio/sfx/door_close.ogg")
 	if locked_sound == null:
-		locked_sound = Synth.file_or("door_locked", Synth.rattle)
+		locked_sound = Synth.rattle()
 
 
 func _physics_process(_delta: float) -> void:

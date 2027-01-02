@@ -81,11 +81,11 @@ func _ring() -> void:
 	await get_tree().create_timer(2.0, false).timeout
 	var said: bool = false
 	while Game.stage == Game.Stage.DOORBELL:
-		_play(knock_sound if knock_sound != null else Synth.knock())
-		await _dialogue.say("", "THUD... THUD... THUD.", 2.5)
+		_play(knock_sound if knock_sound != null else preload("res://assets/audio/sfx/doorbell.ogg"))
+		await _dialogue.say("", "DING DONG.", 2.5)
 		if not said and Game.stage == Game.Stage.DOORBELL:
 			said = true
-			await _dialogue.say("You", "Who's knocking at almost midnight? Probably some guy coming back from a party.", 4.0)
+			await _dialogue.say("You", "Who's ringing at almost midnight? Probably some guy coming back from a party.", 4.0)
 		await get_tree().create_timer(4.0, false).timeout
 
 
@@ -126,7 +126,7 @@ func _visit() -> void:
 	await step.finished
 	_santa.hide()
 	_front_door.close_and_lock(0.15)
-	_play(door_close_sound if door_close_sound != null else Synth.file_or("door_shut", Synth.slam))
+	_play(door_close_sound if door_close_sound != null else preload("res://assets/audio/sfx/door_close.ogg"))
 	await get_tree().create_timer(1.5, false).timeout
 	_player.frozen = false
 	await _dialogue.say("You", "Okay, yeah, that guy was definitely tweaking... Let me check the windows just in case.", 4.0)

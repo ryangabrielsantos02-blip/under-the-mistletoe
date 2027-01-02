@@ -30,6 +30,9 @@ var is_sprinting: bool = false
 var is_hidden: bool = false
 var hide_spot: HideSpot = null
 var frozen: bool = false  # true during the talk at the door
+const STEPS: Array[AudioStream] = [preload("res://assets/audio/sfx/footstep_1.ogg"),
+	preload("res://assets/audio/sfx/footstep_2.ogg"), preload("res://assets/audio/sfx/footstep_3.ogg")]
+
 var _walked: float = 0.0
 var _step_audio: AudioStreamPlayer = null
 
@@ -96,9 +99,9 @@ func _footsteps(delta: float) -> void:
 	_walked = 0.0
 	if _step_audio == null:
 		_step_audio = AudioStreamPlayer.new()
-		_step_audio.stream = Synth.file_or("step", Synth.step)
 		_step_audio.volume_db = -10.0
 		add_child(_step_audio)
+	_step_audio.stream = STEPS.pick_random()
 	_step_audio.pitch_scale = randf_range(0.85, 1.15)
 	_step_audio.play()
 

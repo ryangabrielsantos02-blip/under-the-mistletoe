@@ -46,15 +46,6 @@ static func knock() -> AudioStreamWAV:
 	return _wav(data)
 
 
-## Your own recording from assets/sfx if there is one, otherwise the stand-in.
-static func file_or(file: String, fallback: Callable) -> AudioStream:
-	for extension: String in ["wav", "ogg", "mp3"]:
-		var path: String = "res://assets/sfx/%s.%s" % [file, extension]
-		if ResourceLoader.exists(path):
-			return load(path)
-	return fallback.call()
-
-
 ## A sound from a function of time (seconds) that returns -1..1.
 static func _make(seconds: float, wave: Callable) -> AudioStreamWAV:
 	var count: int = int(RATE * seconds)
