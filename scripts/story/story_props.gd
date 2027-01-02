@@ -1,5 +1,6 @@
 extends Node3D
 ## Builds the chore objects in code. All positions are in the table below.
+## The other props still use the old house layout, so they stay off until their act is rebuilt.
 ## Block shapes for now; the Christmas models replace them later.
 
 const CHORES: Array[Dictionary] = [
@@ -93,6 +94,12 @@ const MUSIC_BOXES: Array[Vector3] = [
 
 
 func _ready() -> void:
+	for data in CHORES:
+		_build(data)
+
+
+## For the later acts, once their positions fit the new house.
+func _build_later_acts() -> void:
 	for pos in BAUBLES:
 		var bauble := Bauble.new()
 		bauble.position = pos
@@ -111,12 +118,6 @@ func _ready() -> void:
 	_build_presents()
 	for data in HIDES:
 		_build_hide(data)
-	for data in CHORES:
-		var id: String = data["id"]
-		# Each loop there is one sprig fewer.
-		if id.begins_with("mistletoe") and id.trim_prefix("mistletoe_").to_int() > Game.required_mistletoe():
-			continue
-		_build(data)
 
 
 ## Debug builds: M hangs every sprig, for testing safe spots after a stage jump.
@@ -155,7 +156,7 @@ func _build(data: Dictionary) -> void:
 		"dishes": Synth.clink()}.get(id)
 	# The model already has the door, switch and plates, so these are only hit boxes.
 	if id == "porch":
-		chore.interacted.connect(func() -> void: (get_node("../../House/Lights/Porch") as Light3D).hide())
+		chore.interacted.connect(func() -> void: (get_node("../House/Lights/Porch") as Light3D).hide())
 	add_child(chore)
 
 
