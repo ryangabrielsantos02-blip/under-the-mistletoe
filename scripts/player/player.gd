@@ -34,6 +34,7 @@ const STEPS: Array[AudioStream] = [preload("res://assets/audio/sfx/footstep_1.og
 	preload("res://assets/audio/sfx/footstep_2.ogg"), preload("res://assets/audio/sfx/footstep_3.ogg")]
 
 var _walked: float = 0.0
+var _safe_position: Vector3 = Vector3.INF  # last solid footing
 var _step_audio: AudioStreamPlayer = null
 
 var _regen_wait: float = 0.0
@@ -81,6 +82,12 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 
 	move_and_slide()
+	# Safety net: if you ever slip through the world, come back.
+	if is_on_floor():
+		_safe_position = global_position
+	elif global_position.y < -4.0 and _safe_position != Vector3.INF:
+		global_position = _safe_position
+		velocity = Vector3.ZERO
 	_footsteps(delta)
 
 	var eye: float = CROUCH_EYE if is_crouching else STAND_EYE

@@ -2,6 +2,8 @@ extends Node3D
 ## Sets up the imported house: solid collision, and the model's own doors
 ## turned into doors you can click.
 
+## Floors and ground in the visible model, so nothing can be walked through.
+const GROUND_NAMES: Array[String] = ["Floor", "Floor_01", "grass_soil*", "Sidewalk*", "AsphaltDamaged*"]
 const DOOR_NAMES: Array[String] = ["Door", "Door_0*", "closet_door*"]
 
 
@@ -9,6 +11,9 @@ func _ready() -> void:
 	for mesh: MeshInstance3D in $Colliders.find_children("*", "MeshInstance3D", true, false):
 		mesh.create_trimesh_collision()
 		mesh.visible = false
+	for pattern in GROUND_NAMES:
+		for mesh: MeshInstance3D in $House.find_children(pattern, "MeshInstance3D", true, false):
+			mesh.create_trimesh_collision()
 	_make_doors.call_deferred()
 
 

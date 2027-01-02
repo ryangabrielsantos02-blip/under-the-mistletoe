@@ -86,16 +86,19 @@ func start_act2() -> void:
 	await _pause(1.2)
 	_stand(camera)
 	_goal("What was that? It came from the back door.")
-	await _act_on("Slide the door shut", Vector3(12.35, 1.5, -17.3), Vector3(1.5, 2.6, 0.1))
+	await _act_on("Slide the door shut", Vector3(12.35, 1.5, -17.3), Vector3(1.5, 2.6, 0.1), 0.0,
+		"The sliding door is at the very back, past the kitchen.")
 	_yard.slide_door(false)
 	await _say("You", "I locked this. I know I locked this. ...Locking it again.")
 
 	Game.set_clock(23 * 60 + 36)
 	_goal("I need a snack. The fridge.")
-	await _act_on("Make a snack", Vector3(14.0, 1.2, -11.8), Vector3(0.4, 2.4, 1.3), 2.5)
+	await _act_on("Make a snack", Vector3(14.0, 1.2, -11.8), Vector3(0.4, 2.4, 1.3), 2.5,
+		"The fridge is in the kitchen, on the right side. Hold it to make something.")
 	_sound(Synth.knock())
 	_goal("Something just thumped inside the closet by the living room.")
-	await _act_on("Open the closet", _mesh_center("closet_door_02", Vector3(9.0, 1.5, -6.0)), Vector3(0.4, 2.2, 0.8))
+	await _act_on("Open the closet", _mesh_center("closet_door_02", Vector3(9.0, 1.5, -6.0)), Vector3(0.4, 2.2, 0.8), 0.0,
+		"The closet door on the living room's inside wall, across from the TV.")
 	_sound(Synth.sting())
 	await _say("You", "...Just boxes. Stop freaking yourself out.")
 
@@ -103,17 +106,13 @@ func start_act2() -> void:
 	_goal("Back to the couch. Snack time.")
 	camera = await _sit("Sit and eat")
 	await _pause(4.0)
-	var tap := AudioStreamPlayer3D.new()
-	tap.stream = Synth.wind()
-	tap.pitch_scale = 3.5
-	tap.unit_size = 10.0
-	tap.position = Vector3(6.4, 5.6, -12.1)
-	add_child(tap)
-	tap.play()
+	var tap := _running_tap(Vector3(6.25, 6.1, -11.96))
 	await _pause(1.5)
 	_stand(camera)
-	_goal("Is that water running? Upstairs.")
-	await _act_on("Turn off the tap", tap.position, Vector3(0.9, 1.4, 0.9), 1.5)
+	_goal("Is that water running? It's coming from upstairs.")
+	# The target sticks out in front of the sink so the cabinet never hides it.
+	await _act_on("Turn off the tap", Vector3(6.05, 5.8, -11.96), Vector3(1.4, 1.0, 1.6), 1.5,
+		"The upstairs bathroom, the one with the shower. The sink's running.")
 	tap.queue_free()
 	await _say("You", "Nobody's up here. Right?")
 
@@ -130,7 +129,8 @@ func start_act2() -> void:
 	await _yard.play()
 	_goal("The fuse box is right outside the back door.")
 	var fuse := _box(Vector3(9.5, 1.5, -17.75), Vector3(0.5, 0.7, 0.14), Color(0.35, 0.37, 0.4))
-	await _act_on("Fix the fuse", Vector3(9.5, 1.5, -17.85), Vector3(0.6, 0.8, 0.2), 3.0)
+	await _act_on("Fix the fuse", Vector3(9.5, 1.5, -17.85), Vector3(0.6, 0.8, 0.2), 3.0,
+		"Out the back door, then look on the wall just to the side of it. Hold to fix it.")
 	fuse.queue_free()
 	blackout.is_dark = false
 	blackout._set_lights(true)
@@ -166,7 +166,8 @@ func start_act2() -> void:
 ## After the lights burst: the house telephone, then the mobile, then footsteps.
 func _call_for_help() -> void:
 	_goal("Every light just burst. Call the police, the telephone's downstairs. ([F] flashlight)")
-	await _act_on("Call the police", _mesh_center("Phone", Vector3(9.5, 1.25, -6.8)), Vector3(0.7, 0.6, 0.9))
+	await _act_on("Call the police", _mesh_center("Phone", Vector3(9.5, 1.25, -6.8)), Vector3(0.7, 0.6, 0.9), 0.0,
+		"The telephone is downstairs near the stairs, by the living room.")
 	_sound(Synth.tap())
 	await _say("You", "Come on, come on...")
 	await _say("", "(No dial tone. The line is dead.)")
@@ -183,16 +184,59 @@ func _pause(seconds: float) -> void:
 
 
 ## Waits until the player uses something at this spot.
-func _act_on(prompt: String, at: Vector3, size: Vector3, hold: float = 0.0) -> void:
+func _act_on(prompt: String, at: Vector3, size: Vector3, hold: float = 0.0, hint: String = "") -> void:
 	var thing := _use(prompt, at, size)
 	thing.hold_time = hold
+	if hint != "":
+		_hint_later(thing, hint)
 	await thing.interacted
 	thing.queue_free()
 
 
+## Still not done after a while? Think about where to go.
+func _hint_later(thing: Interactable, hint: String) -> void:
+	await _pause(15.0)
+	if is_instance_valid(thing) and not thing.is_queued_for_deletion():
+		_goal(hint)
+
+
+## Water pouring into a sink, loud enough to follow through the house.
+func _running_tap(at: Vector3) -> Node3D:
+	var tap := Node3D.new()
+	tap.position = at
+	add_child(tap)
+	var drop := BoxMesh.new()
+	drop.size = Vector3(0.025, 0.09, 0.025)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.65, 0.85, 1.0)
+	material.emission_enabled = true
+	material.emission = Color(0.25, 0.4, 0.6)
+	drop.material = material
+	var water := CPUParticles3D.new()
+	water.mesh = drop
+	water.amount = 30
+	water.lifetime = 0.3
+	water.direction = Vector3.DOWN
+	water.spread = 3.0
+	water.initial_velocity_min = 0.6
+	water.initial_velocity_max = 0.9
+	tap.add_child(water)
+	var audio := AudioStreamPlayer3D.new()
+	var stream := _static_noise()
+	audio.stream = stream
+	audio.pitch_scale = 0.55
+	audio.unit_size = 6.0
+	audio.max_db = 0.0
+	audio.volume_db = -4.0
+	tap.add_child(audio)
+	audio.play()
+	return tap
+
+
 ## Use the couch: the view settles into it, facing the TV.
 func _sit(prompt: String) -> Camera3D:
-	await _act_on(prompt, Vector3(11.7, 0.9, -1.7), Vector3(3.0, 1.0, 2.6))
+	await _act_on(prompt, Vector3(11.7, 0.9, -1.7), Vector3(3.0, 1.0, 2.6), 0.0,
+		"The couch is in the living room, facing the TV.")
 	_player.frozen = true
 	_goal("")
 	var camera := Camera3D.new()
